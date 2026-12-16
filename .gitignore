@@ -1,0 +1,22 @@
+# Generated build files and optional project-local dependency cache.
+/.gradle/
+/.gradle-user-home/
+/build/
+/out/
+
+# Development worlds, logs, downloaded assets, and local server configuration.
+/run/
+
+# IDE settings belong to each developer.
+/.idea/
+/.vscode/
+/.settings/
+/.classpath
+/.project
+*.iml
+*.ipr
+*.iws
+
+# Operating-system files.
+.DS_Store
+Thumbs.db

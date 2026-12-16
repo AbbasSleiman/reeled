@@ -1,0 +1,68 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+loom {
+    // Common code cannot compile against client-only classes with split sources.
+    splitEnvironmentSourceSets()
+
+    mods {
+        reeled {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+
+    runs {
+        server {
+            // Keep local server checks on the console rather than opening its GUI.
+            programArg 'nogui'
+        }
+    }
+}
+
+// Loom supplies the Minecraft, Fabric, and Maven Central repositories.
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+    def metadata = [
+        version: project.version,
+        minecraft_version: project.minecraft_version,
+        loader_version: project.loader_version,
+        fabric_api_version: project.fabric_api_version
+    ]
+    inputs.properties(metadata)
+    filteringCharset = 'UTF-8'
+
+    // Build metadata and runtime dependency requirements share the same values.
+    filesMatching('fabric.mod.json') {
+        expand(metadata)
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

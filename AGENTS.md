@@ -1,0 +1,184 @@
+# Reeled — Project and Coding Guide
+
+Read this file before planning, implementing, or reviewing changes in this project. Keep it accurate as the mod develops. More specific instructions in a subfolder apply to that part of the project.
+
+## Project direction
+
+**Reeled** is a Minecraft fishing mod that makes fishing fun, interesting, and rewarding to return to. Its planned foundations are fish rarity and a new fishing interaction, with room for more content and progression later.
+
+Aim for understandable mechanics, responsive feedback, and satisfying variety. Each feature should improve the fishing experience in a way the player can recognize.
+
+These are design goals, not a commitment to implement every possible fishing feature. Build one useful, playable slice at a time.
+
+## Technical decisions
+
+The following choices define the initial build. Keep them aligned with the working Gradle configuration when dependencies change, and verify version-specific APIs before writing platform code.
+
+- Project name: **Reeled**.
+- Mod ID and resource namespace: `reeled`.
+- Minecraft version: **1.20.1** for the initial release. Port to other versions later; keep initial implementation focused on this target.
+- Mod loader: **Fabric Loader 0.20.1**; Fabric API **0.92.13+1.20.1**.
+- Java version: **17**; Yarn mappings **1.20.1+build.10**.
+- Build tooling: **Gradle Wrapper 8.6**, **Fabric Loom 1.6.12** (keeps the build compatible with Java 17). All direct dependency versions are pinned.
+- Java package: `reeled`; client-only code lives in `reeled.client` under `src/client/java`. Loom uses split environment source sets.
+- Build and verification: `.\gradlew.bat build`; mapped source generation: `.\gradlew.bat genSources`; development launches: `.\gradlew.bat runClient` and `.\gradlew.bat runServer`. Run with JDK 17; see README.md for setup and server EULA instructions. Compilation and runtime verification are separate checks.
+- Mod author metadata, public project links, and license remain undecided; do not invent them when preparing a release.
+
+Use documentation and examples for the exact selected versions. Verify unfamiliar Minecraft and loader APIs against official documentation or the project's resolved dependencies. Avoid mixing APIs, mappings, or resource formats from different versions or loaders.
+
+## Confirmed product decisions
+
+- Target a public mod release.
+- Replace vanilla fishing entirely; the exact treatment of vanilla rods, enchantments, and loot still needs a decision.
+- Include real and mythical fish, with individual size and weight.
+- Assign rarity to species: Common, Uncommon, Rare, Epic, Legendary, Mythic, Wondrous. Wondrous is the extremely rare final tier.
+- Fishing difficulty should reflect the fish's rarity, with the interaction and accessibility details still open.
+- Progress entirely through catches and crafting materials, with better rods, bait, and crafted upgrades. No quests or fishing experience levels. A dedicated fishing tool block is planned, with its function undecided.
+- Each player has a personal collection journal. Breeding and tanks are future expansion ideas, outside the first milestone.
+- Initial catch conditions use biome/water habitat and bait. Additional conditions can be considered later.
+- Failure loses the fish and consumed bait, with ordinary rod durability use; no harsher special failure penalties.
+- The user supplies custom sounds, animations, and textures. Provide asset requirements and art direction when needed, and references when requested.
+- First playable target: 10 species, three rod tiers, a few baits, one fishing workbench, a personal journal, and a new fishing mechanic. Prove the mechanic with placeholders first; plan the interaction with the user when implementation starts.
+- Fish initially exist as caught items with custom visuals; swimming world entities are outside the initial scope.
+- Aim for a cozy style with its own identity; matching vanilla's style is not a requirement.
+- The user has substantial Fabric modding experience. Comments should focus on general logic and design decisions rather than programming fundamentals.
+
+Open decisions: fishing interaction; compatibility policy; collection interface and persistence details; workbench function; size/weight gameplay effects; exact recipes and species; and asset specifications.
+
+Recommendations discussed in chat remain proposals until accepted. Record accepted choices here without treating undecided ideas as implemented features.
+
+## Implementation principles
+
+1. **Build the smallest complete solution.** Implement the requested behavior end to end, including cleanup and failure handling. Keep unrelated ideas out of the change.
+2. **Make responsibilities clear.** Each class or module should have a focused purpose. Split code when separate responsibilities become difficult to understand or change.
+3. **Keep dependencies understandable.** Gameplay rules should be callable without reaching through screens, rendering code, or unrelated global state.
+4. **Add abstractions for demonstrated needs.** Use straightforward methods, enums, records, and classes where they fit. Introduce interfaces, factories, or inheritance when they solve an actual variation or testing problem.
+5. **Use one source of truth.** Give each gameplay value, rule, and piece of state a clear owner. Derive other values when practical.
+6. **Extend through stable boundaries.** Adding another fish or rarity should require changing its definition and the rules that genuinely depend on it, with minimal unrelated edits.
+7. **Keep optimization proportional.** Avoid obvious waste, then measure before adding complex caching, pooling, or asynchronous processing.
+
+Apply single responsibility, encapsulation, separation of concerns, and composition through these concrete rules. Keep the amount of architecture proportional to the feature.
+
+## System boundaries
+
+Organize code around the responsibilities the current feature actually needs:
+
+| Responsibility | Owns |
+| --- | --- |
+| Fishing gameplay | Fishing rules, session state, valid transitions, and catch resolution. |
+| Content definitions | Fish identities, rarity definitions, and configurable balancing values. |
+| Minecraft integration | Registration, events, entities, items, and calls into Minecraft or loader APIs. |
+| Client presentation | Input collection, screens, animation, sound, particles, and visual feedback. |
+| State and synchronization | Necessary save data, network messages, and views of server-owned state. |
+
+These are conceptual boundaries. Create packages and classes as the implementation needs them. A small feature can use a small number of files.
+
+- Keep event handlers short: validate the event context and delegate meaningful gameplay work to a named method or focused class.
+- Pass required values explicitly where practical. Keep mutable global state limited and lifecycle-managed.
+- Prefer composition to deep inheritance trees.
+- Use dependency injection through ordinary constructors or parameters when needed; a dependency injection framework is unnecessary by default.
+- Use Minecraft's and the chosen loader's existing facilities before adding libraries or building equivalent systems.
+- Keep pure calculations independent of world access where that makes the rules easier to understand and verify. Use Minecraft types when they are the clearest fit.
+
+## Fishing behavior and state
+
+- Define the success, failure, and cancellation paths before adding a mechanic.
+- Give every active fishing session a clear owner and cleanup path. Use explicit state when the interaction has multiple phases, rather than combinations of unrelated booleans.
+- Decide what happens when a player reels in, loses a catch, changes dimension, disconnects, dies, or loses the relevant fishing entity. Handle the cases relevant to the implemented mechanic.
+- Resolve a catch and grant its rewards once. Repeated callbacks or repeated input must not grant duplicate rewards.
+- Make randomness deliberate: document the meaning of each roll, weight, and modifier. Allow pure selection logic to accept a random source when useful for testing.
+- Define rarity independently from display styling. Use stable identifiers for stored or transmitted values; avoid enum ordinals as persistent identities.
+- Make probabilities and selection rules understandable. For weighted selection, define eligible entries and require a valid positive total weight before rolling.
+- Start with the smallest useful content set. Add tuning options or data-driven definitions when real variation or iteration benefits from them.
+- Keep the chosen rules in one place so tooltips, rewards, and gameplay behavior stay consistent.
+
+## Client, server, and networking
+
+Design gameplay to work in singleplayer and on dedicated servers.
+
+- The server owns authoritative fishing state, eligibility checks, random outcomes, inventory changes, and rewards.
+- The client collects player intent and presents feedback. Validate client requests on the server using current player and session state.
+- Only accept actions that are valid for that player and the current fishing phase. Apply reasonable bounds to client-supplied values and input frequency where relevant.
+- Synchronize only the state the client needs, at the frequency the mechanic needs.
+- Keep client-only classes out of common code paths so a dedicated server can load the mod.
+- Run world and entity mutations on the correct game thread. Follow the selected loader's networking and scheduling rules.
+- Use platform facilities for connection and player identity. Keep packet handling small and route actions through the same gameplay rules used elsewhere.
+
+## Data, saves, configuration, and resources
+
+- Persist only information that must survive a reload. Keep temporary fishing-session state transient unless resuming it is an intentional feature.
+- Save and configuration formats should have clear defaults and validation. Introduce schema versions and migrations when persistent formats actually evolve.
+- Preserve existing saved data and registered identifiers when changing released content. Plan compatibility before renaming or removing them.
+- Separate gameplay state, balancing settings, and presentation resources according to their purpose.
+- Use translation keys for player-facing text and stable namespaced identifiers for resources.
+- Keep resource paths and registration consistent with `reeled` and the selected platform's conventions.
+- Prefer existing Minecraft assets while proving a mechanic unless custom assets are part of the requested work.
+- Validate external definitions when loaded. Report actionable errors with the affected identifier or setting.
+- Make the behavior of invalid or missing data explicit: use a safe default when appropriate, and fail clearly when continuing would make the feature incorrect.
+
+## Performance and lifecycle
+
+- Scope work to active players, fishing sessions, or relevant events. Avoid scanning all entities or all players every tick for a local mechanic.
+- Use tick updates only for behavior that needs ongoing updates. Keep each update small and predictable.
+- Reuse loaded definitions. Keep disk access, repeated parsing, and expensive collection work out of hot paths.
+- Clean up sessions, listeners, references, and temporary state at the appropriate lifecycle boundary.
+- Keep diagnostics useful. Avoid logging every tick or every routine input.
+- Add concurrency only when there is a demonstrated need and the platform supports the intended access safely.
+
+## Code style and explanatory comments
+
+The user wants to understand the implementation. Write code and comments that explain each meaningful part of a feature.
+
+- Use descriptive names and straightforward control flow. Prefer early returns for invalid conditions when they improve readability.
+- Follow the repository's established formatting, language, and package conventions. Introduce a consistent convention when setting up the project.
+- Give each new class or substantial module a short responsibility comment, including which side owns it when client/server ownership matters.
+- Introduce each substantial logical section with a concise comment explaining its purpose. Several obvious statements can share one explanation.
+- Explain non-obvious calculations, state transitions, balancing choices, synchronization, and lifecycle cleanup close to the relevant code.
+- Document public or shared methods when callers need to know input constraints, side effects, thread requirements, or failure behavior.
+- Explain Minecraft or loader workarounds with enough context to revisit them later.
+- Keep comments accurate when changing code. Prefer meaningful explanations over comments that merely repeat a method name or statement.
+- Replace magic gameplay numbers with named values or a focused configuration field, with units and valid bounds where relevant.
+- Keep methods small enough to read comfortably, while preserving a coherent operation in one place.
+
+Useful comment style:
+
+```java
+// Resolve the catch on the server so every player sees the same outcome.
+// Mark the session complete before granting rewards to prevent duplicate grants.
+// Drop the session reference when its fishing entity disappears.
+```
+
+Comments should help the user understand the design as well as the individual operation. Keep explanations concise and specific to the surrounding code.
+
+## Working on a change
+
+1. Read this guide, applicable local instructions, and the relevant existing code.
+2. Identify the requested player behavior, affected systems, state owner, and smallest complete implementation.
+3. Resolve missing information that materially affects correctness. Use established project choices for routine implementation details.
+4. State important assumptions briefly. Confirm uncertain version-specific APIs before depending on them.
+5. Implement a focused vertical slice, including the relevant resources, registration, state cleanup, and comments.
+6. Check that failure paths and repeated actions behave sensibly. Review the diff for unnecessary abstractions and unrelated changes.
+7. Run the available build and the checks appropriate to the change. Record actual results and any checks that could not be run.
+8. Explain what changed, why it matters, and how it was verified in plain language.
+
+Update this guide when a lasting project decision changes. Record significant design decisions near the affected system, including the reason for the choice. Keep documentation proportional to the decision.
+
+## Verification and completion
+
+Verification should match the risk and behavior being changed.
+
+- Run the relevant build or compilation checks for code changes when the toolchain is available.
+- Add focused automated tests for meaningful gameplay rules such as weighted selection, state transitions, and duplicate-reward prevention when those rules are introduced or changed.
+- Test observable behavior and important edge cases. Avoid tests that only repeat implementation details or require a testing framework for a trivial reversible edit.
+- Use development-client checks for input, feedback, timing, and resource loading when those areas change.
+- Check dedicated-server loading when changing registration, networking, side-specific code, or platform dependencies.
+- Exercise cancellation and cleanup paths for new session-based behavior.
+- Assess save compatibility when persistent data or released identifiers change.
+
+A change is complete when the requested behavior works, the relevant failure paths are handled, the code and comments are understandable, and appropriate verification has been performed or its limitations are clearly reported. Distinguish implemented behavior from behavior actually exercised in Minecraft.
+
+## Scope discipline
+
+Keep each change centered on the user's current request. Propose additional mechanics when useful, and implement them when requested or necessary for the agreed feature. Keep planned ideas separate from completed behavior.
+
+Choose simple implementations with clear ownership and focused extension points. Let actual gameplay requirements drive the next layer of structure.

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "reeled",
+  "version": "${version}",
+  "name": "Reeled",
+  "description": "A fishing overhaul centered on discovery, rarity, and collections.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "reeled.Reeled"
+    ],
+    "client": [
+      "reeled.client.ReeledClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=17",
+    "fabric-api": ">=${fabric_api_version}"
+  }
+}
