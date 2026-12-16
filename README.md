@@ -50,11 +50,13 @@ Open the root folder or `build.gradle` in IntelliJ IDEA and import it as a Gradl
 .\gradlew.bat runServer
 ```
 
-Loom also provides Minecraft client/server run configurations to IntelliJ. Development files, worlds, assets, and logs live under the ignored `run/` directory.
+Loom also provides Minecraft client/server run configurations to IntelliJ. Development worlds, configuration, and logs live under the ignored `run/` directory. Gradle and Loom cache downloaded dependencies and game assets separately.
 
 The server's first launch writes `run/eula.txt` and stops until you review the Minecraft EULA and accept it there. This setup does not accept it automatically. After acceptance, rerun `runServer`; use `stop` in its console to shut it down cleanly.
 
 Look for `Reeled initialized.` on either side and `Reeled client initialized.` in the client log. A complete smoke check reaches the client title screen, opens a development world, and starts the dedicated server successfully. Compilation alone does not verify those runtime steps.
+
+The development client uses an offline test identity, so authentication and Realms warnings can appear during a normal local launch.
 
 ## Source layout
 
