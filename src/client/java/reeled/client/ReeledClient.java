@@ -7,7 +7,7 @@ import reeled.Reeled;
 public final class ReeledClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        // Keep presentation setup here as screens, input, and rendering are introduced.
+        new FishingHud().register();
         Reeled.LOGGER.info("Reeled client initialized.");
     }
 }

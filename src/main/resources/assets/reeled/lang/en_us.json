@@ -1,0 +1,20 @@
+{
+  "fishing.reeled.hold": "Hold [%s] to tire the fish",
+  "fishing.reeled.warning": "Surge coming! Get ready to release",
+  "fishing.reeled.surge": "Fish surging! Release the line",
+  "fishing.reeled.recovery": "The fish broke away! Release",
+  "fishing.reeled.relax": "High tension! Release to ease it",
+  "fishing.reeled.stamina": "Fish stamina %s%%",
+  "fishing.reeled.tension": "Line tension %s%%",
+  "fishing.reeled.brace": "[%s] Crouch to brace",
+  "fishing.reeled.braced": "Braced",
+  "fishing.reeled.landing": "Fish tired! Land it",
+  "fishing.reeled.release_to_land": "Release, then click in the target",
+  "fishing.reeled.click": "[%s] when the line is in the target",
+  "fishing.reeled.caught": "Caught a cod!",
+  "fishing.reeled.line_snapped": "The line snapped.",
+  "fishing.reeled.escaped": "The fish escaped.",
+  "fishing.reeled.retracted": "You reeled in and let the fish go.",
+  "fishing.reeled.interrupted": "The bobber left the water.",
+  "fishing.reeled.client_required": "Install Reeled on your client to reel in a fish."
+}

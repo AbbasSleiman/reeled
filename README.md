@@ -1,8 +1,18 @@
 # Reeled
 
-A cozy fantasy fishing overhaul for **Minecraft 1.20.1 / Fabric**, intended for public release. The current project is a working foundation: common and client startup entrypoints, dependency configuration, and development launch tasks. Fishing gameplay will be designed and implemented next.
+A cozy fantasy fishing overhaul for **Minecraft 1.20.1 / Fabric**, intended for public release. The fishing prototype uses line tension to wear fish out and a timed click to land them.
 
 Read [AGENTS.md](AGENTS.md) for the agreed feature direction and coding principles.
+
+## Try the fishing prototype
+
+1. Cast a vanilla fishing rod into water. A splash and two meters appear after about two to four seconds in water.
+2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. The fish pulls you toward the bobber throughout the struggle. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. The line snaps if tension fills.
+3. When the fish runs out of stamina, release the button and click once while the moving line is inside the highlighted target. A missed or expired landing lets the fish make one more surge and recover a little stamina. Tire it out again for a final chance.
+
+The fish escapes if the fight lasts 25 seconds. Use the rod again during a fight to retract and let the fish go. A resolved fight uses one point of normal rod durability.
+
+This slice uses vanilla casting and bobber movement with a placeholder cod reward. Lure and Luck of the Sea have no effect on the prototype. Both the client and the server need Reeled for the fight HUD and input. Difficulty based on fish size, weight, and rarity is planned.
 
 ## Toolchain
 
@@ -31,7 +41,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.1.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes Gradle's `check` task; there are no automated gameplay tests yet.
+The installable mod is `build/libs/reeled-0.1.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -52,6 +62,8 @@ Open the root folder or `build.gradle` in IntelliJ IDEA and import it as a Gradl
 
 Loom also provides Minecraft client/server run configurations to IntelliJ. Development worlds, configuration, and logs live under the ignored `run/` directory. Gradle and Loom cache downloaded dependencies and game assets separately.
 
+If an IntelliJ launch fails with `IllegalAccessError` during Minecraft startup after moving the checkout, check that `fabric.dli.config` in the launch profile points to `.gradle/loom-cache/launch.cfg` in the current project. Run `.\gradlew.bat configureClientLaunch` to regenerate the launch metadata, or launch directly with the Gradle tasks above.
+
 The server's first launch writes `run/eula.txt` and stops until you review the Minecraft EULA and accept it there. This setup does not accept it automatically. After acceptance, rerun `runServer`; use `stop` in its console to shut it down cleanly.
 
 Look for `Reeled initialized.` on either side and `Reeled client initialized.` in the client log. A complete smoke check reaches the client title screen, opens a development world, and starts the dedicated server successfully. Compilation alone does not verify those runtime steps.
@@ -60,11 +72,12 @@ The development client uses an offline test identity, so authentication and Real
 
 ## Source layout
 
-- `src/main/java/reeled/`: common initialization and, later, shared/server gameplay code.
-- `src/client/java/reeled/client/`: client-only input, screens, rendering, and feedback as needed.
+- `src/main/java/reeled/`: common initialization, server fishing sessions and rules, and vanilla integration.
+- `src/client/java/reeled/client/`: client input and the fight HUD.
+- `src/test/java/reeled/fishing/`: tests for the fight rules.
 - `src/main/resources/fabric.mod.json`: mod metadata, entrypoints, and runtime requirements. Gradle expands version placeholders when building.
 
-Loom separates common and client compilation so common code cannot import client-only classes. Add systems and assets only as a feature needs them; the fishing interaction, fish definitions, collection journal, and crafting systems are still planned.
+Loom separates common and client compilation so common code cannot import client-only classes.
 
 ## Release decisions still open
 

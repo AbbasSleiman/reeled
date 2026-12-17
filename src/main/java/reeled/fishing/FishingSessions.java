@@ -1,0 +1,282 @@
+package reeled.fishing;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Random;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.projectile.FishingBobberEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+
+/** Owns active casts and applies input, cleanup, and catches on the server thread. */
+public final class FishingSessions {
+    private static final int MIN_BITE_WAIT_TICKS = 40;
+    private static final int MAX_BITE_WAIT_TICKS = 80;
+    private static final int DRY_GRACE_TICKS = 10;
+    private static final int STRUGGLE_VIEW_INTERVAL_TICKS = 2;
+    private static final int LANDING_VIEW_INTERVAL_TICKS = 8;
+    private static final Map<ServerPlayerEntity, Cast> CASTS = new HashMap<>();
+
+    private FishingSessions() {}
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> tick());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            Cast cast = CASTS.remove(handler.player);
+            if (cast != null) {
+                discardBobber(cast);
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> CASTS.clear());
+        ServerPlayNetworking.registerGlobalReceiver(FishingPackets.REEL_STATE,
+                (server, player, handler, buffer, responseSender) -> {
+                    if (buffer.readableBytes() != FishingPackets.REEL_STATE_BYTES) {
+                        return;
+                    }
+                    var input = FishingPackets.ReelState.decode(buffer);
+                    server.execute(() -> acceptReelState(player, input));
+                });
+        ServerPlayNetworking.registerGlobalReceiver(FishingPackets.LANDING_CLICK,
+                (server, player, handler, buffer, responseSender) -> {
+                    if (buffer.readableBytes() != FishingPackets.CLICK_BYTES) {
+                        return;
+                    }
+                    FishingPackets.Click click = FishingPackets.Click.decode(buffer);
+                    server.execute(() -> acceptClick(player, click));
+                });
+    }
+
+    /** Captures the casting stack; changing the item in that hand ends this cast. */
+    public static void trackCast(ServerPlayerEntity player, Hand hand, FishingBobberEntity bobber) {
+        Cast previous = CASTS.get(player);
+        if (previous != null && previous.bobber == bobber) {
+            return;
+        }
+        if (previous != null) {
+            close(previous);
+        }
+        // Each cast rolls one fresh wait so the splash doesn't arrive on a fixed beat.
+        int waitTicks = MIN_BITE_WAIT_TICKS
+                + player.getRandom().nextInt(MAX_BITE_WAIT_TICKS - MIN_BITE_WAIT_TICKS + 1);
+        CASTS.put(player, new Cast(player, hand, player.getStackInHand(hand), bobber, waitTicks));
+    }
+
+    /** Returns whether this wet tick belongs to Reeled and should skip vanilla loot logic. */
+    public static boolean markInWater(FishingBobberEntity bobber) {
+        Cast cast = findCast(bobber);
+        if (cast == null) {
+            return false;
+        }
+        cast.wetThisTick = true;
+        return true;
+    }
+
+    /** A right click during the fight forfeits the hooked fish and uses normal rod durability. */
+    public static boolean retractFight(FishingBobberEntity bobber) {
+        Cast cast = findCast(bobber);
+        if (cast == null || cast.fight == null) {
+            return false;
+        }
+        CASTS.remove(cast.player);
+        boolean valid = isValid(cast);
+        close(cast);
+        if (valid) {
+            damageRod(cast);
+            showResult(cast, "retracted");
+        }
+        return true;
+    }
+
+    private static Cast findCast(FishingBobberEntity bobber) {
+        if (bobber.getPlayerOwner() instanceof ServerPlayerEntity player) {
+            Cast cast = CASTS.get(player);
+            if (cast != null && cast.bobber == bobber) {
+                return cast;
+            }
+        }
+        return null;
+    }
+
+    private static Cast activeCast(ServerPlayerEntity player, int bobberId) {
+        Cast cast = CASTS.get(player);
+        return cast != null && cast.fight != null && cast.bobber.getId() == bobberId && isValid(cast) ? cast : null;
+    }
+
+    private static void acceptReelState(ServerPlayerEntity player, FishingPackets.ReelState input) {
+        Cast cast = activeCast(player, input.bobberId());
+        if (cast != null) {
+            // Input only updates intent. The fight applies stamina and tension changes once per server tick.
+            cast.fight.setReeling(input.held());
+        }
+    }
+
+    private static void acceptClick(ServerPlayerEntity player, FishingPackets.Click click) {
+        Cast cast = activeCast(player, click.bobberId());
+        if (cast == null) {
+            return;
+        }
+
+        FishingPackets.Phase previousPhase = cast.fight.phase();
+        ReelFight.Outcome outcome = cast.fight.click(click.landingStartTick(), click.shownTick());
+        if (outcome != ReelFight.Outcome.ONGOING) {
+            // Remove ownership before closing the fight or granting loot. Late clicks can no longer match it.
+            CASTS.remove(player);
+            finishFight(cast, outcome);
+        } else if (cast.fight.phase() != previousPhase) {
+            sendView(cast);
+        }
+    }
+
+    private static void tick() {
+        var casts = CASTS.values().iterator();
+        while (casts.hasNext()) {
+            Cast cast = casts.next();
+            if (!isValid(cast)) {
+                casts.remove();
+                close(cast);
+                continue;
+            }
+
+            boolean wet = cast.wetThisTick;
+            cast.wetThisTick = false;
+            if (cast.fight == null) {
+                if (wet && --cast.biteWaitTicks == 0 && !beginFight(cast)) {
+                    casts.remove();
+                    close(cast);
+                }
+                continue;
+            }
+
+            // Allow the bobber to briefly cross the water surface during normal movement.
+            cast.dryTicks = wet ? 0 : cast.dryTicks + 1;
+            if (cast.dryTicks >= DRY_GRACE_TICKS) {
+                casts.remove();
+                close(cast);
+                showResult(cast, "interrupted");
+                continue;
+            }
+            // Keep the fight on the same clock as the client even during brief surface crossings.
+            FishingPackets.Phase previousPhase = cast.fight.phase();
+            ReelFight.Outcome outcome = cast.fight.tick();
+            if (outcome != ReelFight.Outcome.ONGOING) {
+                // Remove ownership before closing the view, damaging the rod, or granting loot.
+                casts.remove();
+                finishFight(cast, outcome);
+            } else {
+                if (cast.fight.isWarningPulse()) {
+                    splash(cast, 0.55f, 1.25f, 7);
+                }
+                int viewInterval = cast.fight.phase().isStruggle()
+                        ? STRUGGLE_VIEW_INTERVAL_TICKS : LANDING_VIEW_INTERVAL_TICKS;
+                if (++cast.ticksSinceView >= viewInterval || cast.fight.phase() != previousPhase) {
+                    sendView(cast);
+                }
+            }
+        }
+    }
+
+    private static boolean isValid(Cast cast) {
+        ServerPlayerEntity player = cast.player;
+        FishingBobberEntity bobber = cast.bobber;
+        return player.isAlive() && !player.isRemoved() && !player.isSpectator()
+                && player.fishHook == bobber && bobber.getWorld() == player.getWorld()
+                && !bobber.isRemoved() && player.getServerWorld().getEntityById(bobber.getId()) == bobber
+                && player.getStackInHand(cast.hand) == cast.rod && cast.rod.isOf(Items.FISHING_ROD);
+    }
+
+    private static boolean beginFight(Cast cast) {
+        if (!ServerPlayNetworking.canSend(cast.player, FishingPackets.FIGHT_VIEW)) {
+            showResult(cast, "client_required");
+            return false;
+        }
+        cast.fight = new ReelFight(new Random(cast.player.getRandom().nextLong()));
+        sendView(cast);
+        splash(cast, 0.8f, 1.0f, 12);
+        return true;
+    }
+
+    /** Repeat the bite and surge cues at the bobber so they can be read in the world as well as on the HUD. */
+    private static void splash(Cast cast, float volume, float pitch, int particles) {
+        FishingBobberEntity bobber = cast.bobber;
+        ServerWorld world = cast.player.getServerWorld();
+        world.playSound(null, bobber.getX(), bobber.getY(), bobber.getZ(),
+                SoundEvents.ENTITY_FISHING_BOBBER_SPLASH, SoundCategory.NEUTRAL, volume, pitch);
+        world.spawnParticles(ParticleTypes.SPLASH, bobber.getX(), bobber.getY(), bobber.getZ(),
+                particles, 0.2, 0.08, 0.2, 0.08);
+    }
+
+    private static void sendView(Cast cast) {
+        ServerPlayNetworking.send(cast.player, FishingPackets.FIGHT_VIEW, cast.fight.view(cast.bobber.getId()).encode());
+        cast.ticksSinceView = 0;
+    }
+
+    private static void finishFight(Cast cast, ReelFight.Outcome outcome) {
+        close(cast);
+        damageRod(cast);
+        switch (outcome) {
+            case CAUGHT -> {
+                // The inventory helper drops the fish at the player if there is no space.
+                cast.player.getInventory().offerOrDrop(new ItemStack(Items.COD));
+                showResult(cast, "caught");
+            }
+            case LINE_SNAPPED -> showResult(cast, "line_snapped");
+            case ESCAPED -> showResult(cast, "escaped");
+            default -> throw new IllegalArgumentException("A fishing fight must be resolved before finishing");
+        }
+    }
+
+    private static void damageRod(Cast cast) {
+        cast.rod.damage(1, cast.player, player -> player.sendToolBreakStatus(cast.hand));
+    }
+
+    private static void showResult(Cast cast, String result) {
+        cast.player.sendMessage(Text.translatable("fishing.reeled." + result), true);
+    }
+
+    private static void close(Cast cast) {
+        if (cast.fight != null && ServerPlayNetworking.canSend(cast.player, FishingPackets.FIGHT_VIEW)) {
+            var closed = FishingPackets.View.closed(cast.bobber.getId());
+            ServerPlayNetworking.send(cast.player, FishingPackets.FIGHT_VIEW, closed.encode());
+        }
+        discardBobber(cast);
+    }
+
+    private static void discardBobber(Cast cast) {
+        // Vanilla clears the player's hook reference when removing a bobber. Leave newer casts alone.
+        if (cast.player.fishHook == cast.bobber && !cast.bobber.isRemoved()) {
+            cast.bobber.discard();
+        }
+    }
+
+    /** Binds one transient waiting phase and optional fight to a player, bobber, and rod. */
+    private static final class Cast {
+        private final ServerPlayerEntity player;
+        private final Hand hand;
+        private final ItemStack rod;
+        private final FishingBobberEntity bobber;
+        private int biteWaitTicks;
+        private boolean wetThisTick;
+        private ReelFight fight;
+        private int dryTicks;
+        private int ticksSinceView;
+
+        private Cast(ServerPlayerEntity player, Hand hand, ItemStack rod, FishingBobberEntity bobber,
+                     int biteWaitTicks) {
+            this.player = player;
+            this.hand = hand;
+            this.rod = rod;
+            this.bobber = bobber;
+            this.biteWaitTicks = biteWaitTicks;
+        }
+    }
+}

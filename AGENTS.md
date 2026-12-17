@@ -32,7 +32,7 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - Replace vanilla fishing entirely; the exact treatment of vanilla rods, enchantments, and loot still needs a decision.
 - Include real and mythical fish, with individual size and weight.
 - Assign rarity to species: Common, Uncommon, Rare, Epic, Legendary, Mythic, Wondrous. Wondrous is the extremely rare final tier.
-- Fishing difficulty should reflect the fish's rarity, with the interaction and accessibility details still open.
+- The fishing prototype has a struggle and a landing. Hold to tire the fish and draw the line taut. Release to ease tension and let the line sag before a surge. The fish pulls the player gently during the struggle, and crouching reduces the pull. Once the fish is tired, land it with one click in a random target zone on the sweeping marker. Fish size, weight, and rarity will affect difficulty in a later milestone. Bracing by moving backward is planned.
 - Progress entirely through catches and crafting materials, with better rods, bait, and crafted upgrades. No quests or fishing experience levels. A dedicated fishing tool block is planned, with its function undecided.
 - Each player has a personal collection journal. Breeding and tanks are future expansion ideas, outside the first milestone.
 - Initial catch conditions use biome/water habitat and bait. Additional conditions can be considered later.
@@ -43,7 +43,7 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - Aim for a cozy style with its own identity; matching vanilla's style is not a requirement.
 - The user has substantial Fabric modding experience. Comments should focus on general logic and design decisions rather than programming fundamentals.
 
-Open decisions: fishing interaction; compatibility policy; collection interface and persistence details; workbench function; size/weight gameplay effects; exact recipes and species; and asset specifications.
+Open decisions: fishing controls and accessibility beyond the prototype; compatibility policy; collection interface and persistence details; workbench function; size/weight gameplay effects; exact recipes and species; and asset specifications.
 
 Recommendations discussed in chat remain proposals until accepted. Record accepted choices here without treating undecided ideas as implemented features.
 

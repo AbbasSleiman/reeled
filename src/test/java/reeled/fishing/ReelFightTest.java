@@ -1,0 +1,203 @@
+package reeled.fishing;
+
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+import reeled.fishing.FishingPackets.Phase;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Exercises the hold and release strategy and the final timing check without a Minecraft world. */
+final class ReelFightTest {
+    private static final int BOBBER_ID = 9;
+
+    @Test
+    void holdingTiresTheFishAndReleasingEasesTensionWithoutRestoringStamina() {
+        ReelFight fight = new ReelFight(new Random(27));
+        FishingPackets.View initial = view(fight);
+        for (int tick = 0; tick < 8; tick++) {
+            tick(fight, true);
+        }
+        FishingPackets.View reeling = view(fight);
+        assertTrue(reeling.stamina() < initial.stamina());
+        assertTrue(reeling.tension() > initial.tension());
+
+        tick(fight, false);
+        assertEquals(reeling.stamina(), view(fight).stamina());
+        assertTrue(view(fight).tension() < reeling.tension());
+    }
+
+    @Test
+    void heldIntentExpiresWhenRefreshesStop() {
+        ReelFight fight = new ReelFight(new Random(27));
+        fight.setReeling(true);
+        for (int tick = 0; tick < 16; tick++) {
+            assertEquals(ReelFight.Outcome.ONGOING, fight.tick());
+        }
+
+        FishingPackets.View expired = view(fight);
+        assertTrue(expired.stamina() < FishingPackets.METER_MAX);
+        assertEquals(ReelFight.Outcome.ONGOING, fight.tick());
+        assertEquals(expired.stamina(), view(fight).stamina());
+        assertTrue(view(fight).tension() < expired.tension());
+    }
+
+    @Test
+    void stayingOnTheLineThroughTheWarningTiresTheFishFasterAndTwoCuesPrecedeTheSurge() {
+        ReelFight fight = new ReelFight(new Random(27));
+        advanceToPhase(fight, Phase.WARNING, true);
+        int enteringStamina = view(fight).stamina();
+        int warningTicks = 0;
+        int warningPulses = 0;
+        while (fight.phase() == Phase.WARNING && warningTicks < 40) {
+            if (fight.isWarningPulse()) {
+                warningPulses++;
+            }
+            tick(fight, true);
+            warningTicks++;
+        }
+        assertEquals(2, warningPulses);
+        assertEquals(Phase.SURGE, fight.phase());
+        assertTrue(enteringStamina - view(fight).stamina() > warningTicks);
+
+        FishingPackets.View atSurge = view(fight);
+        advanceToPhase(fight, Phase.STEADY, false);
+        assertEquals(atSurge.stamina(), view(fight).stamina());
+        assertTrue(view(fight).tension() < atSurge.tension());
+    }
+
+    @Test
+    void ignoringTheWarningAndHoldingThroughTheSurgeSnapsTheLine() {
+        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight.Outcome outcome = ReelFight.Outcome.ONGOING;
+        for (int tick = 0; tick < 100 && outcome == ReelFight.Outcome.ONGOING; tick++) {
+            fight.setReeling(true);
+            outcome = fight.tick();
+        }
+
+        assertEquals(ReelFight.Outcome.LINE_SNAPPED, outcome);
+        assertEquals(FishingPackets.METER_MAX, view(fight).tension());
+        assertTrue(view(fight).stamina() > 0);
+        assertEquals(ReelFight.Outcome.LINE_SNAPPED, fight.tick());
+    }
+
+    @Test
+    void safePressureOpensLandingAndOneWellTimedClickFinishesTheFight() {
+        ReelFight fight = new ReelFight(new Random(27));
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(0, 0));
+        FishingPackets.View landing = tireFish(fight);
+        int hitTick = tickToTargetCenter(fight, landing);
+        // The marker can move on the server while a valid click from the displayed frame is in transit.
+        for (int tick = 0; tick < 6; tick++) {
+            tick(fight, false);
+        }
+        assertFalse(TimingBar.isOnTarget(view(fight).elapsedTicks() - landing.phaseStartTick(), landing.targetStart()));
+        assertEquals(ReelFight.Outcome.CAUGHT, fight.click(landing.phaseStartTick(), hitTick));
+        FishingPackets.View finished = view(fight);
+        assertEquals(ReelFight.Outcome.CAUGHT, fight.click(landing.phaseStartTick(), hitTick));
+        assertEquals(finished, view(fight));
+    }
+
+    @Test
+    void aMissRestoresSomeStaminaAndAnOldClickCannotAffectTheRetry() {
+        ReelFight fight = new ReelFight(new Random(27));
+        FishingPackets.View firstLanding = tireFish(fight);
+        assertEquals(ReelFight.Outcome.ONGOING,
+                fight.click(firstLanding.phaseStartTick(), firstLanding.phaseStartTick()));
+        assertEquals(Phase.SURGE, fight.phase());
+        assertTrue(view(fight).stamina() > 0 && view(fight).stamina() < FishingPackets.METER_MAX);
+
+        FishingPackets.View retry = tireFish(fight);
+        assertTrue(retry.phaseStartTick() > firstLanding.phaseStartTick());
+        int hitTick = tickToTargetCenter(fight, retry);
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(firstLanding.phaseStartTick(), hitTick));
+        assertEquals(Phase.LANDING, fight.phase());
+        assertEquals(ReelFight.Outcome.CAUGHT, fight.click(retry.phaseStartTick(), hitTick));
+    }
+
+    @Test
+    void lettingTheFirstLandingExpireUsesTheOnlyRetry() {
+        ReelFight fight = new ReelFight(new Random(27));
+        tireFish(fight);
+        advanceToPhase(fight, Phase.SURGE, false);
+        assertTrue(view(fight).stamina() > 0);
+
+        FishingPackets.View retry = tireFish(fight);
+        assertEquals(ReelFight.Outcome.ESCAPED, fight.click(retry.phaseStartTick(), retry.phaseStartTick()));
+        assertEquals(ReelFight.Outcome.ESCAPED, fight.tick());
+    }
+
+    @Test
+    void outOfRangeAndNonFiniteClickTimesCannotChangeTheLanding() {
+        ReelFight fight = new ReelFight(new Random(27));
+        FishingPackets.View landing = tireFish(fight);
+        int start = landing.phaseStartTick();
+        int hitTick = tickToTargetCenter(fight, landing);
+        for (int tick = 0; tick < 9; tick++) {
+            tick(fight, false);
+        }
+        FishingPackets.View before = view(fight);
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(start, hitTick));
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(start, start - 1));
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(start, before.elapsedTicks() + 3));
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(start, Float.NaN));
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(start, Float.POSITIVE_INFINITY));
+        assertEquals(before, view(fight));
+    }
+
+    @Test
+    void idleFightTimesOut() {
+        ReelFight fight = new ReelFight(new Random(27));
+        for (int tick = 0; tick < 499; tick++) {
+            assertEquals(ReelFight.Outcome.ONGOING, fight.tick());
+        }
+        assertEquals(ReelFight.Outcome.ESCAPED, fight.tick());
+    }
+
+    @Test
+    void timingTargetEdgesCountOnBothSweeps() {
+        int start = 10;
+        int end = start + TimingBar.TARGET_WIDTH;
+        assertEquals((float) TimingBar.SWEEP_TICKS, TimingBar.position(TimingBar.SWEEP_TICKS));
+        assertTrue(TimingBar.isOnTarget(start, start));
+        assertTrue(TimingBar.isOnTarget(end, start));
+        assertTrue(TimingBar.isOnTarget(2 * TimingBar.SWEEP_TICKS - start, start));
+        assertTrue(TimingBar.isOnTarget(2 * TimingBar.SWEEP_TICKS - end, start));
+        assertFalse(TimingBar.isOnTarget(start - 0.25f, start));
+        assertFalse(TimingBar.isOnTarget(end + 0.25f, start));
+    }
+
+    private static FishingPackets.View tireFish(ReelFight fight) {
+        for (int tick = 0; tick < 300 && fight.phase() != Phase.LANDING; tick++) {
+            tick(fight, fight.phase() == Phase.STEADY);
+        }
+        assertEquals(Phase.LANDING, fight.phase());
+        assertEquals(0, view(fight).stamina());
+        return view(fight);
+    }
+
+    private static int tickToTargetCenter(ReelFight fight, FishingPackets.View landing) {
+        int center = landing.targetStart() + TimingBar.TARGET_WIDTH / 2;
+        for (int tick = 0; tick < center; tick++) {
+            tick(fight, false);
+        }
+        return view(fight).elapsedTicks();
+    }
+
+    private static void advanceToPhase(ReelFight fight, Phase phase, boolean held) {
+        for (int tick = 0; tick < 100 && fight.phase() != phase; tick++) {
+            tick(fight, held);
+        }
+        assertEquals(phase, fight.phase());
+    }
+
+    private static void tick(ReelFight fight, boolean held) {
+        fight.setReeling(held);
+        assertEquals(ReelFight.Outcome.ONGOING, fight.tick());
+    }
+
+    private static FishingPackets.View view(ReelFight fight) {
+        return fight.view(BOBBER_ID);
+    }
+}

@@ -7,6 +7,9 @@
 # Development worlds, logs, downloaded assets, and local server configuration.
 /run/
 
+# Local-only documentation and tests.
+docs/
+
 # IDE settings belong to each developer.
 /.idea/
 /.vscode/
