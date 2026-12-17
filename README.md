@@ -6,13 +6,30 @@ Read [AGENTS.md](AGENTS.md) for the agreed feature direction and coding principl
 
 ## Try the fishing prototype
 
-1. Cast a vanilla fishing rod into water. A splash and two meters appear after about two to four seconds in water.
-2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. The fish pulls you toward the bobber throughout the struggle. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. The line snaps if tension fills.
+1. Hold a vanilla fishing rod in one hand and Worm bait in the other. Get worms and fish samples from the **Reeled** creative tab, or get bait with `/give @s reeled:worm 16`. Cast into water. A splash and two meters appear after about two to four seconds in water, and the bite uses one worm in Survival.
+2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. Fish longer than **0.80 m** can pull you toward the bobber during the struggle. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. The line snaps if tension fills.
 3. When the fish runs out of stamina, release the button and click once while the moving line is inside the highlighted target. A missed or expired landing lets the fish make one more surge and recover a little stamina. Tire it out again for a final chance.
 
 The fish escapes if the fight lasts 25 seconds. Use the rod again during a fight to retract and let the fish go. A resolved fight uses one point of normal rod durability.
 
-This slice uses vanilla casting and bobber movement with a placeholder cod reward. Lure and Luck of the Sea have no effect on the prototype. Both the client and the server need Reeled for the fight HUD and input. Difficulty based on fish size, weight, and rarity is planned.
+This slice uses vanilla casting and bobber movement. Lure and Luck of the Sea have no effect on the prototype. Use matching Reeled builds on the client and server for the fight HUD and input. Longer fish pull harder, and rarity adds a small bonus. A maximum-length Common Cod pulls at a quarter of the previous prototype strength.
+
+| Fish | Rarity | Prototype habitat | Food |
+| --- | --- | --- | --- |
+| Minnow | Common | Inland water, rivers, and swamps | Restores 1 hunger |
+| Salmon (Reeled) | Rare | Rivers and oceans | Restores 3 hunger and grants 10 seconds of Water Breathing |
+| Catfish | Uncommon | Rivers and swamps | Restores 2 hunger |
+| Moon Jelly | Epic | Deep oceans | Collection item |
+
+The catch pool also includes vanilla Cod (Common), Raw Salmon (Uncommon), Tropical Fish (Uncommon), and Pufferfish (Rare). Cod bites in oceans and deep oceans, Raw Salmon also bites in rivers, and Tropical Fish and Pufferfish bite in warm or lukewarm oceans. They keep their vanilla item IDs and food effects.
+
+Common fish are more likely to bite where they live, tend to be smaller, and tire sooner. Large Common catches are still possible.
+
+Common and Uncommon catches of the same species can stack across different measurements. The tooltip shows the stack's total weight, and the fish keep their individual measurements when separated. Unmeasured fish stack with other unmeasured fish. Rare and higher measured catches have a stack limit of one.
+
+Hold **Shift** over a fish to see habitat, bait, and food effects. Epic tooltips have an animated frame. To use custom Epic corner art, add a transparent 16×16 PNG at `src/main/resources/assets/reeled/textures/gui/tooltip/epic_corners.png`. Lay out four 8×8 sprites in top-left, top-right, bottom-left, and bottom-right order.
+
+Put the item sprites in `src/main/resources/assets/reeled/textures/item/` as `worm.png`, `minnow.png`, `salmon.png`, `catfish.png`, and `moon_jelly.png`. The item models already point to those filenames.
 
 ## Toolchain
 

@@ -1,6 +1,7 @@
 package reeled.fishing;
 
 import java.util.random.RandomGenerator;
+import reeled.fishing.FishSpecies.Rarity;
 import reeled.fishing.FishingPackets.Phase;
 
 /** Owns the hooked fish's stamina, line tension, phase transitions, and outcome on the server. */
@@ -18,7 +19,9 @@ final class ReelFight {
     private static final int RELEASE_TENSION_PER_TICK = 4;
     private static final int REEL_FATIGUE_PER_TICK = 1;
     private static final int WARNING_FATIGUE_PER_TICK = 2;
+    private static final int COMMON_START_STAMINA = 48;
     private static final int RECOVERY_STAMINA = 24;
+    private static final int COMMON_RECOVERY_STAMINA = 12;
     private static final int TARGET_EDGE_MARGIN = 2;
     private static final int MAX_CLICK_AGE_TICKS = 8;
     private static final int MAX_CLOCK_LEAD_TICKS = 2;
@@ -26,18 +29,26 @@ final class ReelFight {
     enum Outcome { ONGOING, CAUGHT, LINE_SNAPPED, ESCAPED }
 
     private final RandomGenerator random;
+    private final float pullStrength;
+    private final int startingStamina;
+    private final int recoveryStamina;
     private Phase phase = Phase.STEADY;
     private int elapsedTicks;
     private int phaseStartTick;
     private int reelInputTicks;
-    private int stamina = FishingPackets.METER_MAX;
+    private int stamina;
     private int tension = START_TENSION;
     private int targetStart;
     private boolean usedLandingRetry;
     private Outcome outcome = Outcome.ONGOING;
 
-    ReelFight(RandomGenerator random) {
+    ReelFight(RandomGenerator random, float pullStrength, Rarity rarity) {
         this.random = random;
+        this.pullStrength = pullStrength;
+        boolean common = rarity == Rarity.COMMON;
+        startingStamina = common ? COMMON_START_STAMINA : FishingPackets.METER_MAX;
+        recoveryStamina = common ? COMMON_RECOVERY_STAMINA : RECOVERY_STAMINA;
+        stamina = startingStamina;
     }
 
     /** Treat held input as a short lease so losing focus or missing refreshes lets the line relax. */
@@ -135,7 +146,7 @@ final class ReelFight {
             return;
         }
         usedLandingRetry = true;
-        stamina = RECOVERY_STAMINA;
+        stamina = recoveryStamina;
         startPhase(Phase.SURGE);
     }
 
@@ -158,6 +169,9 @@ final class ReelFight {
     }
 
     FishingPackets.View view(int bobberId) {
-        return new FishingPackets.View(bobberId, phase, elapsedTicks, phaseStartTick, stamina, tension, targetStart);
+        // Show each fresh fight at 100% and round up so the meter reaches zero at the landing transition.
+        int staminaPercent = (stamina * FishingPackets.METER_MAX + startingStamina - 1) / startingStamina;
+        return new FishingPackets.View(bobberId, phase, elapsedTicks, phaseStartTick, staminaPercent, tension,
+                targetStart, pullStrength);
     }
 }

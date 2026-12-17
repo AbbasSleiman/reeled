@@ -11,12 +11,19 @@ import net.minecraft.entity.projectile.FishingBobberEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeKeys;
+import reeled.fishing.FishSpecies.Bait;
+import reeled.fishing.FishSpecies.Habitat;
+import reeled.item.ReeledItems;
 
 /** Owns active casts and applies input, cleanup, and catches on the server thread. */
 public final class FishingSessions {
@@ -199,10 +206,54 @@ public final class FishingSessions {
             showResult(cast, "client_required");
             return false;
         }
-        cast.fight = new ReelFight(new Random(cast.player.getRandom().nextLong()));
+        // Check the hand opposite the rod at the bite, so canceling an empty cast costs no bait.
+        Hand baitHand = cast.hand == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        ItemStack bait = cast.player.getStackInHand(baitHand);
+        if (!bait.isOf(ReeledItems.worm())) {
+            showResult(cast, "worm_required");
+            return false;
+        }
+
+        RegistryEntry<Biome> biome = cast.player.getServerWorld().getBiome(cast.bobber.getBlockPos());
+        Random random = new Random(cast.player.getRandom().nextLong());
+        var selected = FishCatalog.select(habitatAt(biome), Bait.WORM, random);
+        if (selected.isEmpty()) {
+            showResult(cast, "no_fish");
+            return false;
+        }
+
+        // Use the same specimen for pull strength and the awarded item, including after a landing retry.
+        FishSpecies species = selected.get();
+        FishSpecies.Measurements measurements = species.rollMeasurements(random);
+        float pullStrength = FishingPull.strength(measurements.lengthCm(), species.rarity());
+        cast.hookedFish = ReeledItems.createCatch(species, measurements);
+        if (!cast.player.getAbilities().creativeMode) {
+            bait.decrement(1);
+        }
+        cast.fight = new ReelFight(random, pullStrength, species.rarity());
         sendView(cast);
         splash(cast, 0.8f, 1.0f, 12);
         return true;
+    }
+
+    /** Classifies the bobber's biome once. Deep oceans need to be checked before oceans. */
+    private static Habitat habitatAt(RegistryEntry<Biome> biome) {
+        if (biome.isIn(BiomeTags.IS_DEEP_OCEAN)) {
+            return Habitat.DEEP_OCEAN;
+        }
+        if (biome.matchesKey(BiomeKeys.WARM_OCEAN) || biome.matchesKey(BiomeKeys.LUKEWARM_OCEAN)) {
+            return Habitat.WARM_OCEAN;
+        }
+        if (biome.isIn(BiomeTags.IS_OCEAN)) {
+            return Habitat.OCEAN;
+        }
+        if (biome.isIn(BiomeTags.IS_RIVER)) {
+            return Habitat.RIVER;
+        }
+        if (biome.matchesKey(BiomeKeys.SWAMP) || biome.matchesKey(BiomeKeys.MANGROVE_SWAMP)) {
+            return Habitat.SWAMP;
+        }
+        return Habitat.INLAND;
     }
 
     /** Repeat the bite and surge cues at the bobber so they can be read in the world as well as on the HUD. */
@@ -225,9 +276,10 @@ public final class FishingSessions {
         damageRod(cast);
         switch (outcome) {
             case CAUGHT -> {
+                Text fishName = cast.hookedFish.getName();
                 // The inventory helper drops the fish at the player if there is no space.
-                cast.player.getInventory().offerOrDrop(new ItemStack(Items.COD));
-                showResult(cast, "caught");
+                cast.player.getInventory().offerOrDrop(cast.hookedFish);
+                cast.player.sendMessage(Text.translatable("fishing.reeled.caught", fishName), true);
             }
             case LINE_SNAPPED -> showResult(cast, "line_snapped");
             case ESCAPED -> showResult(cast, "escaped");
@@ -258,7 +310,7 @@ public final class FishingSessions {
         }
     }
 
-    /** Binds one transient waiting phase and optional fight to a player, bobber, and rod. */
+    /** Binds a cast and its optional hooked fish and fight to a player, bobber, and rod. */
     private static final class Cast {
         private final ServerPlayerEntity player;
         private final Hand hand;
@@ -267,6 +319,7 @@ public final class FishingSessions {
         private int biteWaitTicks;
         private boolean wetThisTick;
         private ReelFight fight;
+        private ItemStack hookedFish;
         private int dryTicks;
         private int ticksSinceView;
 

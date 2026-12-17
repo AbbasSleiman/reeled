@@ -7,6 +7,7 @@ import reeled.Reeled;
 public final class ReeledClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        FishTooltip.register();
         new FishingHud().register();
         Reeled.LOGGER.info("Reeled client initialized.");
     }

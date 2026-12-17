@@ -91,14 +91,14 @@ final class FishingHud {
         }
         if (!client.isPaused()) {
             clockTick++;
-            if (view.phase().isStruggle()) {
-                applyFishPull(client.player);
+            if (view.phase().isStruggle() && view.pullStrength() > 0.0f) {
+                applyFishPull(client.player, view.pullStrength());
             }
         }
         syncReelInput(client);
     }
 
-    private static void applyFishPull(ClientPlayerEntity player) {
+    private static void applyFishPull(ClientPlayerEntity player, float pullStrength) {
         if (!player.isAlive() || player.isSpectator() || player.hasVehicle()
                 || player.getAbilities().flying || player.isFallFlying() || player.fishHook == null) {
             return;
@@ -107,7 +107,8 @@ final class FishingHud {
         Vec3d velocity = player.getVelocity();
         double offsetX = player.fishHook.getX() - player.getX();
         double offsetZ = player.fishHook.getZ() - player.getZ();
-        FishingPull.Delta delta = FishingPull.velocityDelta(velocity.x, velocity.z, offsetX, offsetZ, player.isSneaking());
+        FishingPull.Delta delta = FishingPull.velocityDelta(
+                velocity.x, velocity.z, offsetX, offsetZ, pullStrength, player.isSneaking());
         if (delta.x() != 0.0 || delta.z() != 0.0) {
             player.setVelocity(velocity.add(delta.x(), 0.0, delta.z()));
         }
@@ -177,12 +178,14 @@ final class FishingHud {
         int tensionColor = view.tension() >= HIGH_TENSION ? 0xFFFF8875 : 0xFFF3B96D;
         drawMeter(context, client, x, y + 14, width, "fishing.reeled.stamina", view.stamina(), 0xFF7CD8AD);
         drawMeter(context, client, x, y + 28, width, "fishing.reeled.tension", view.tension(), tensionColor);
-        boolean braced = client.player.isSneaking();
-        Text brace = braced
-                ? Text.translatable("fishing.reeled.braced")
-                : Text.translatable("fishing.reeled.brace", client.options.sneakKey.getBoundKeyLocalizedText());
-        context.drawCenteredTextWithShadow(client.textRenderer, brace, x + width / 2, y + 40,
-                braced ? 0xC9FFDC : 0xE3E9E8);
+        if (view.pullStrength() > 0.0f) {
+            boolean braced = client.player.isSneaking();
+            Text brace = braced
+                    ? Text.translatable("fishing.reeled.braced")
+                    : Text.translatable("fishing.reeled.brace", client.options.sneakKey.getBoundKeyLocalizedText());
+            context.drawCenteredTextWithShadow(client.textRenderer, brace, x + width / 2, y + 40,
+                    braced ? 0xC9FFDC : 0xE3E9E8);
+        }
     }
 
     private static void drawMeter(DrawContext context, MinecraftClient client, int x, int y, int width,

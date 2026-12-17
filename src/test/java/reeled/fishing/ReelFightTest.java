@@ -2,6 +2,7 @@ package reeled.fishing;
 
 import java.util.Random;
 import org.junit.jupiter.api.Test;
+import reeled.fishing.FishSpecies.Rarity;
 import reeled.fishing.FishingPackets.Phase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,10 +12,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Exercises the hold and release strategy and the final timing check without a Minecraft world. */
 final class ReelFightTest {
     private static final int BOBBER_ID = 9;
+    private static final float SPECIMEN_PULL = 0.25f;
+
+    @Test
+    void commonFishStartAtFullDisplayedStaminaAndTireBeforeTheFirstSurge() {
+        ReelFight common = new ReelFight(new Random(27), 0.0f, Rarity.COMMON);
+        ReelFight rare = new ReelFight(new Random(27), 0.0f, Rarity.RARE);
+        assertEquals(FishingPackets.METER_MAX, view(common).stamina());
+
+        for (int tick = 0; tick < 40; tick++) {
+            tick(common, true);
+            tick(rare, true);
+        }
+
+        assertEquals(Phase.LANDING, common.phase());
+        assertEquals(0, view(common).stamina());
+        assertEquals(Phase.WARNING, rare.phase());
+        assertTrue(view(rare).stamina() > 0);
+    }
 
     @Test
     void holdingTiresTheFishAndReleasingEasesTensionWithoutRestoringStamina() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         FishingPackets.View initial = view(fight);
         for (int tick = 0; tick < 8; tick++) {
             tick(fight, true);
@@ -30,7 +49,7 @@ final class ReelFightTest {
 
     @Test
     void heldIntentExpiresWhenRefreshesStop() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         fight.setReeling(true);
         for (int tick = 0; tick < 16; tick++) {
             assertEquals(ReelFight.Outcome.ONGOING, fight.tick());
@@ -45,7 +64,7 @@ final class ReelFightTest {
 
     @Test
     void stayingOnTheLineThroughTheWarningTiresTheFishFasterAndTwoCuesPrecedeTheSurge() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         advanceToPhase(fight, Phase.WARNING, true);
         int enteringStamina = view(fight).stamina();
         int warningTicks = 0;
@@ -69,7 +88,7 @@ final class ReelFightTest {
 
     @Test
     void ignoringTheWarningAndHoldingThroughTheSurgeSnapsTheLine() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         ReelFight.Outcome outcome = ReelFight.Outcome.ONGOING;
         for (int tick = 0; tick < 100 && outcome == ReelFight.Outcome.ONGOING; tick++) {
             fight.setReeling(true);
@@ -84,7 +103,7 @@ final class ReelFightTest {
 
     @Test
     void safePressureOpensLandingAndOneWellTimedClickFinishesTheFight() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         assertEquals(ReelFight.Outcome.ONGOING, fight.click(0, 0));
         FishingPackets.View landing = tireFish(fight);
         int hitTick = tickToTargetCenter(fight, landing);
@@ -101,11 +120,12 @@ final class ReelFightTest {
 
     @Test
     void aMissRestoresSomeStaminaAndAnOldClickCannotAffectTheRetry() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         FishingPackets.View firstLanding = tireFish(fight);
         assertEquals(ReelFight.Outcome.ONGOING,
                 fight.click(firstLanding.phaseStartTick(), firstLanding.phaseStartTick()));
         assertEquals(Phase.SURGE, fight.phase());
+        assertEquals(SPECIMEN_PULL, view(fight).pullStrength());
         assertTrue(view(fight).stamina() > 0 && view(fight).stamina() < FishingPackets.METER_MAX);
 
         FishingPackets.View retry = tireFish(fight);
@@ -118,7 +138,7 @@ final class ReelFightTest {
 
     @Test
     void lettingTheFirstLandingExpireUsesTheOnlyRetry() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         tireFish(fight);
         advanceToPhase(fight, Phase.SURGE, false);
         assertTrue(view(fight).stamina() > 0);
@@ -130,7 +150,7 @@ final class ReelFightTest {
 
     @Test
     void outOfRangeAndNonFiniteClickTimesCannotChangeTheLanding() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         FishingPackets.View landing = tireFish(fight);
         int start = landing.phaseStartTick();
         int hitTick = tickToTargetCenter(fight, landing);
@@ -148,7 +168,7 @@ final class ReelFightTest {
 
     @Test
     void idleFightTimesOut() {
-        ReelFight fight = new ReelFight(new Random(27));
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         for (int tick = 0; tick < 499; tick++) {
             assertEquals(ReelFight.Outcome.ONGOING, fight.tick());
         }

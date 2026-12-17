@@ -9,7 +9,8 @@ import reeled.Reeled;
 public final class FishingPackets {
     public static final Identifier REEL_STATE = new Identifier(Reeled.MOD_ID, "reel_state");
     public static final Identifier LANDING_CLICK = new Identifier(Reeled.MOD_ID, "landing_click");
-    public static final Identifier FIGHT_VIEW = new Identifier(Reeled.MOD_ID, "reel_fight_view");
+    // The view includes specimen strength. Advertise a separate channel for clients that expect it.
+    public static final Identifier FIGHT_VIEW = new Identifier(Reeled.MOD_ID, "reel_fight_view_v2");
     public static final int REEL_STATE_BYTES = Integer.BYTES + 1;
     public static final int CLICK_BYTES = 2 * Integer.BYTES + Float.BYTES;
     public static final int REEL_REFRESH_TICKS = 4;
@@ -70,9 +71,9 @@ public final class FishingPackets {
 
     /** Snapshot of the meters and clock. The landing starts its sweep at phaseStartTick. */
     public record View(int bobberId, Phase phase, int elapsedTicks, int phaseStartTick,
-                       int stamina, int tension, int targetStart) {
+                       int stamina, int tension, int targetStart, float pullStrength) {
         public static View closed(int bobberId) {
-            return new View(bobberId, Phase.CLOSED, 0, 0, 0, 0, 0);
+            return new View(bobberId, Phase.CLOSED, 0, 0, 0, 0, 0, 0.0f);
         }
 
         public PacketByteBuf encode() {
@@ -80,13 +81,14 @@ public final class FishingPackets {
             buffer.writeInt(bobberId).writeByte(phase.id);
             buffer.writeVarInt(elapsedTicks).writeVarInt(phaseStartTick);
             buffer.writeByte(stamina).writeByte(tension).writeByte(targetStart);
+            buffer.writeFloat(pullStrength);
             return buffer;
         }
 
         public static View decode(PacketByteBuf buffer) {
             return new View(buffer.readInt(), Phase.fromId(buffer.readUnsignedByte()),
                     buffer.readVarInt(), buffer.readVarInt(), buffer.readUnsignedByte(),
-                    buffer.readUnsignedByte(), buffer.readUnsignedByte());
+                    buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readFloat());
         }
     }
 }

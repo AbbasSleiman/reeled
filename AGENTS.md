@@ -2,6 +2,8 @@
 
 Read this file before planning, implementing, or reviewing changes in this project. Keep it accurate as the mod develops. More specific instructions in a subfolder apply to that part of the project.
 
+Read [PIXEL_ART.md](PIXEL_ART.md) before drawing or reviewing Reeled pixel art in Aseprite.
+
 ## Project direction
 
 **Reeled** is a Minecraft fishing mod that makes fishing fun, interesting, and rewarding to return to. Its planned foundations are fish rarity and a new fishing interaction, with room for more content and progression later.
@@ -40,6 +42,8 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - The user supplies custom sounds, animations, and textures. Provide asset requirements and art direction when needed, and references when requested.
 - First playable target: 10 species, three rod tiers, a few baits, one fishing workbench, a personal journal, and a new fishing mechanic. Prove the mechanic with placeholders first; plan the interaction with the user when implementation starts.
 - Fish initially exist as caught items with custom visuals; swimming world entities are outside the initial scope.
+- The starter item prototype uses Minnow, Salmon, Catfish, and Moon Jelly, with Worm as the first bait. Species define their habitat, bait preference, and food value. Each catch keeps its own length and weight.
+- Common and Uncommon fish can stack and are edible. Rare fish are individual edible catches with food effects. Epic through Wondrous fish are individual collection catches. Preserve each fish's measurements when implementing stacks that can combine different specimens.
 - Aim for a cozy style with its own identity; matching vanilla's style is not a requirement.
 - The user has substantial Fabric modding experience. Comments should focus on general logic and design decisions rather than programming fundamentals.
 

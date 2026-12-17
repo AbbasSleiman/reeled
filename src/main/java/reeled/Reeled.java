@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reeled.fishing.FishingSessions;
+import reeled.item.ReeledItems;
 
 /** Initializes shared mod code on both the client and the dedicated server. */
 public final class Reeled implements ModInitializer {
@@ -12,6 +13,7 @@ public final class Reeled implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ReeledItems.register();
         FishingSessions.register();
         LOGGER.info("Reeled initialized.");
     }
