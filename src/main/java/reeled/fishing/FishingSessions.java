@@ -134,6 +134,11 @@ public final class FishingSessions {
             return;
         }
 
+        // A movement packet can arrive between server ticks. Check its displacement before scoring the click.
+        if (cast.grip.withNewPosition(cast.player.getX(), cast.player.getY(), cast.player.getZ(),
+                cast.player.isSneaking())) {
+            return;
+        }
         FishingPackets.Phase previousPhase = cast.fight.phase();
         ReelFight.Outcome outcome = cast.fight.click(click.landingStartTick(), click.shownTick());
         if (outcome != ReelFight.Outcome.ONGOING) {
@@ -179,6 +184,9 @@ public final class FishingSessions {
             }
             // Keep the fight on the same clock as the client even during brief surface crossings.
             FishingPackets.Phase previousPhase = cast.fight.phase();
+            boolean unsteady = cast.grip.sample(cast.player.getX(), cast.player.getY(), cast.player.getZ(),
+                    cast.player.isSneaking());
+            boolean gripChanged = cast.fight.updateGrip(unsteady);
             ReelFight.Outcome outcome = cast.fight.tick();
             if (outcome != ReelFight.Outcome.ONGOING) {
                 // Remove ownership before closing the view, damaging the rod, or granting loot.
@@ -191,7 +199,7 @@ public final class FishingSessions {
                 tickReelSound(cast);
                 int viewInterval = cast.fight.phase().isStruggle()
                         ? STRUGGLE_VIEW_INTERVAL_TICKS : LANDING_VIEW_INTERVAL_TICKS;
-                if (++cast.ticksSinceView >= viewInterval || cast.fight.phase() != previousPhase) {
+                if (++cast.ticksSinceView >= viewInterval || gripChanged || cast.fight.phase() != previousPhase) {
                     sendView(cast);
                 }
             }
@@ -237,6 +245,7 @@ public final class FishingSessions {
             bait.decrement(1);
         }
         cast.fight = new ReelFight(random, pullStrength, species.rarity());
+        cast.grip = new FishingGrip(cast.player.getX(), cast.player.getY(), cast.player.getZ(), pullStrength);
         sendView(cast);
         splash(cast, 0.8f, 1.0f, 12);
         return true;
@@ -360,6 +369,7 @@ public final class FishingSessions {
         private boolean splashedOnEntry;
         private int ticksUntilReelSound;
         private ReelFight fight;
+        private FishingGrip grip;
         private ItemStack hookedFish;
         private int dryTicks;
         private int ticksSinceView;

@@ -11,13 +11,14 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import reeled.fishing.FishingPackets;
 
-/** Draws and animates the client fishing line using the vanilla rod and bobber attachment points. */
+/** Shapes and draws a fishing line between the world-space tip and bobber attachments. */
 public final class FishingLineRenderer {
     public static final RenderLayer LAYER = RenderLayer.getEntityCutoutNoCull(
             new Identifier("minecraft", "textures/misc/white.png"), false);
 
     private static final int SEGMENTS = 24;
-    private static final double BOBBER_ATTACHMENT_HEIGHT = 0.25;
+    static final double BOBBER_ATTACHMENT_HEIGHT = 0.25;
+    private static final double CAST_PAYOUT_TICKS = 16;
     private static final double MAX_SLACK_SAG = 0.85;
     private static final double TIGHT_SAG_RATIO = 0.055;
     private static final double MAX_SWAY = 0.045;
@@ -57,10 +58,8 @@ public final class FishingLineRenderer {
         tautness = 0.0f;
     }
 
-    /** Receives the vanilla offset from the bobber attachment point to the held rod. */
-    public static void draw(FishingBobberEntity bobber, float x, float y, float z, VertexConsumer buffer,
-                            MatrixStack.Entry entry, float tickDelta, int light) {
-        Vec3d offset = new Vec3d(x, y, z);
+    static void draw(FishingBobberEntity bobber, Vec3d offset, VertexConsumer buffer,
+                     MatrixStack.Entry entry, float tickDelta, int light) {
         if (offset.lengthSquared() < SMALL_VECTOR_SQUARED) {
             return;
         }
@@ -139,13 +138,17 @@ public final class FishingLineRenderer {
         private final Vec3d crosswind;
         private final double sag;
         private final double waveTime;
+        private final double payout;
 
         private Curve(Vec3d offset, float tightness, double time) {
             this.offset = offset;
             double span = offset.horizontalLength();
             double sway = Math.min(MAX_SWAY, span * 0.018) * (1.0 - tightness);
             crosswind = span == 0.0 ? Vec3d.ZERO : new Vec3d(-offset.z / span * sway, 0.0, offset.x / span * sway);
-            sag = Math.min(MAX_SLACK_SAG, span * 0.095) * MathHelper.lerp(tightness, 1.0, TIGHT_SAG_RATIO);
+            double slackSag = Math.min(MAX_SLACK_SAG, span * 0.095) * MathHelper.lerp(tightness, 1.0, TIGHT_SAG_RATIO);
+            payout = MathHelper.clamp(1.0 - time / CAST_PAYOUT_TICKS, 0.0, 1.0);
+            // Fresh line lifts and ripples as it pays out, then blends into the normal weighted curve.
+            sag = MathHelper.lerp(payout, slackSag, -Math.min(MAX_SLACK_SAG, span * 0.13));
             waveTime = time * 0.22;
         }
 
@@ -153,8 +156,9 @@ public final class FishingLineRenderer {
             // This envelope is zero at both attachments and peaks halfway across the cast.
             double envelope = 4.0 * progress * (1.0 - progress);
             double sway = envelope * Math.sin(waveTime - progress * 7.0);
+            double castRipple = payout * Math.abs(sag) * 0.3 * Math.sin(waveTime * 3.0 + progress * 9.0);
             return new Vec3d(offset.x * progress + crosswind.x * sway,
-                    BOBBER_ATTACHMENT_HEIGHT + offset.y * progress - envelope * sag,
+                    BOBBER_ATTACHMENT_HEIGHT + offset.y * progress + envelope * (castRipple - sag),
                     offset.z * progress + crosswind.z * sway);
         }
     }

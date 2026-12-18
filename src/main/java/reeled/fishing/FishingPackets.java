@@ -9,8 +9,8 @@ import reeled.Reeled;
 public final class FishingPackets {
     public static final Identifier REEL_STATE = new Identifier(Reeled.MOD_ID, "reel_state");
     public static final Identifier LANDING_CLICK = new Identifier(Reeled.MOD_ID, "landing_click");
-    // The view includes specimen strength. Advertise a separate channel for clients that expect it.
-    public static final Identifier FIGHT_VIEW = new Identifier(Reeled.MOD_ID, "reel_fight_view_v2");
+    // Version the view channel when its payload changes so older clients don't read an incompatible packet.
+    public static final Identifier FIGHT_VIEW = new Identifier(Reeled.MOD_ID, "reel_fight_view_v3");
     public static final int REEL_STATE_BYTES = Integer.BYTES + 1;
     public static final int CLICK_BYTES = 2 * Integer.BYTES + Float.BYTES;
     public static final int REEL_REFRESH_TICKS = 4;
@@ -71,9 +71,9 @@ public final class FishingPackets {
 
     /** Snapshot of the meters and clock. The landing starts its sweep at phaseStartTick. */
     public record View(int bobberId, Phase phase, int elapsedTicks, int phaseStartTick,
-                       int stamina, int tension, int targetStart, float pullStrength) {
+                       int stamina, int tension, int targetStart, float pullStrength, boolean unsteady) {
         public static View closed(int bobberId) {
-            return new View(bobberId, Phase.CLOSED, 0, 0, 0, 0, 0, 0.0f);
+            return new View(bobberId, Phase.CLOSED, 0, 0, 0, 0, 0, 0.0f, false);
         }
 
         public PacketByteBuf encode() {
@@ -81,14 +81,15 @@ public final class FishingPackets {
             buffer.writeInt(bobberId).writeByte(phase.id);
             buffer.writeVarInt(elapsedTicks).writeVarInt(phaseStartTick);
             buffer.writeByte(stamina).writeByte(tension).writeByte(targetStart);
-            buffer.writeFloat(pullStrength);
+            buffer.writeFloat(pullStrength).writeBoolean(unsteady);
             return buffer;
         }
 
         public static View decode(PacketByteBuf buffer) {
             return new View(buffer.readInt(), Phase.fromId(buffer.readUnsignedByte()),
                     buffer.readVarInt(), buffer.readVarInt(), buffer.readUnsignedByte(),
-                    buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readFloat());
+                    buffer.readUnsignedByte(), buffer.readUnsignedByte(), buffer.readFloat(),
+                    buffer.readBoolean());
         }
     }
 }

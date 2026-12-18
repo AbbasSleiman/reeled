@@ -235,8 +235,10 @@ final class FishingHud {
                     : Text.translatable("fishing.reeled.hold", client.options.attackKey.getBoundKeyLocalizedText());
         };
         boolean pull = view.pullStrength() > 0;
-        label(ctx, hint, 42, pull ? 162 : 168, 66, high || surge ? CORAL : warning ? 0xFFCA69 : CREAM);
-        if (pull) {
+        label(ctx, hint, 42, pull || view.unsteady() ? 162 : 168, 66, high || surge ? CORAL : warning ? 0xFFCA69 : CREAM);
+        if (view.unsteady()) {
+            label(ctx, Text.translatable("fishing.reeled.unsteady"), 42, 174, 66, CORAL);
+        } else if (pull) {
             boolean braced = client.player.isSneaking();
             Text brace = braced ? Text.translatable("fishing.reeled.braced")
                     : Text.translatable("fishing.reeled.brace", client.options.sneakKey.getBoundKeyLocalizedText());
@@ -283,9 +285,10 @@ final class FishingHud {
         art(ctx, 22, -2, 88, 168, 40, 4);
         ctx.getMatrices().pop();
         label(ctx, Text.translatable("fishing.reeled.target"), 42, 146, 68, MINT);
-        Text hint = attackWasHeld ? Text.translatable("fishing.reeled.release_to_land")
+        Text hint = view.unsteady() ? Text.translatable("fishing.reeled.unsteady")
+                : attackWasHeld ? Text.translatable("fishing.reeled.release_to_land")
                 : Text.translatable("fishing.reeled.click", client.options.attackKey.getBoundKeyLocalizedText());
-        label(ctx, hint, 42, 168, 66, CREAM);
+        label(ctx, hint, 42, 168, 66, view.unsteady() ? CORAL : CREAM);
         drawnTick = shownTick;
         drawnLanding = view.phaseStartTick();
     }

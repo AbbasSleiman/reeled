@@ -17,6 +17,7 @@ final class ReelFight {
     private static final int WARNING_TENSION_PER_TICK = 2;
     private static final int SURGE_TENSION_PER_TICK = 8;
     private static final int RELEASE_TENSION_PER_TICK = 4;
+    private static final int UNSTEADY_EXTRA_TENSION_PER_TICK = 4;
     private static final int REEL_FATIGUE_PER_TICK = 1;
     private static final int WARNING_FATIGUE_PER_TICK = 2;
     private static final int COMMON_START_STAMINA = 48;
@@ -40,6 +41,7 @@ final class ReelFight {
     private int tension = START_TENSION;
     private int targetStart;
     private boolean usedLandingRetry;
+    private boolean unsteady;
     private Outcome outcome = Outcome.ONGOING;
 
     ReelFight(RandomGenerator random, float pullStrength, Rarity rarity) {
@@ -61,6 +63,12 @@ final class ReelFight {
         if (outcome == Outcome.ONGOING && phase.isStruggle()) {
             reelInputTicks = held ? REEL_INPUT_LEASE_TICKS : 0;
         }
+    }
+
+    boolean updateGrip(boolean unsteady) {
+        boolean changed = this.unsteady != unsteady;
+        this.unsteady = unsteady;
+        return changed;
     }
 
     Outcome tick() {
@@ -93,13 +101,17 @@ final class ReelFight {
                 case SURGE -> SURGE_TENSION_PER_TICK;
                 default -> throw new IllegalStateException("Expected a struggle phase");
             };
+            // Moving while reeling strains the line without putting useful pressure on the fish.
+            if (unsteady) {
+                tensionGain += UNSTEADY_EXTRA_TENSION_PER_TICK;
+            }
             tension = Math.min(FishingPackets.METER_MAX, tension + tensionGain);
             if (tension == FishingPackets.METER_MAX) {
                 outcome = Outcome.LINE_SNAPPED;
                 return;
             }
             // Holding through the warning tires the fish faster. Once it surges, holding only strains the line.
-            if (phase != Phase.SURGE) {
+            if (!unsteady && phase != Phase.SURGE) {
                 int fatigue = phase == Phase.WARNING ? WARNING_FATIGUE_PER_TICK : REEL_FATIGUE_PER_TICK;
                 stamina = Math.max(0, stamina - fatigue);
             }
@@ -127,7 +139,7 @@ final class ReelFight {
     }
 
     Outcome click(int landingStartTick, float shownTick) {
-        if (outcome != Outcome.ONGOING || phase != Phase.LANDING || landingStartTick != phaseStartTick) {
+        if (outcome != Outcome.ONGOING || phase != Phase.LANDING || landingStartTick != phaseStartTick || unsteady) {
             return outcome;
         }
         // Rewind only within the current landing and a small window around the server clock.
@@ -177,6 +189,6 @@ final class ReelFight {
         // Show each fresh fight at 100% and round up so the meter reaches zero at the landing transition.
         int staminaPercent = (stamina * FishingPackets.METER_MAX + startingStamina - 1) / startingStamina;
         return new FishingPackets.View(bobberId, phase, elapsedTicks, phaseStartTick, staminaPercent, tension,
-                targetStart, pullStrength);
+                targetStart, pullStrength, unsteady);
     }
 }

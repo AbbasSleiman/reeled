@@ -32,6 +32,43 @@ final class ReelFightTest {
     }
 
     @Test
+    void movingWhileReelingBuildsExtraTensionAndStopsFatigueUntilThePlayerBraces() {
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
+        ReelFight stationary = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
+
+        assertTrue(fight.updateGrip(true));
+        assertFalse(fight.updateGrip(true));
+        tick(fight, true);
+        tick(stationary, true);
+        assertTrue(view(fight).unsteady());
+        assertTrue(view(fight).tension() > view(stationary).tension());
+        assertEquals(FishingPackets.METER_MAX, view(fight).stamina());
+
+        int movingTension = view(fight).tension();
+        tick(fight, false);
+        assertTrue(view(fight).tension() < movingTension);
+        assertTrue(fight.updateGrip(false));
+        tick(fight, true);
+        assertFalse(view(fight).unsteady());
+        assertTrue(view(fight).stamina() < FishingPackets.METER_MAX);
+    }
+
+    @Test
+    void landingRequiresSteadyFeetAndMovingClicksDoNotSpendTheRetry() {
+        ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
+        FishingPackets.View landing = tireFish(fight);
+        int hitTick = tickToTargetCenter(fight, landing);
+
+        fight.updateGrip(true);
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(landing.phaseStartTick(), hitTick));
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(landing.phaseStartTick(), hitTick));
+        assertEquals(Phase.LANDING, fight.phase());
+
+        fight.updateGrip(false);
+        assertEquals(ReelFight.Outcome.CAUGHT, fight.click(landing.phaseStartTick(), hitTick));
+    }
+
+    @Test
     void holdingTiresTheFishAndReleasingEasesTensionWithoutRestoringStamina() {
         ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         FishingPackets.View initial = view(fight);

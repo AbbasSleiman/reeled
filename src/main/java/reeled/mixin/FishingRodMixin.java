@@ -15,12 +15,23 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import reeled.fishing.FishingCastHand;
 import reeled.fishing.FishingSessions;
 import reeled.fishing.FishingSounds;
 
 /** Captures the exact rod and hand that spawned a vanilla bobber on the server. */
 @Mixin(FishingRodItem.class)
 abstract class FishingRodMixin {
+    @Inject(method = "use", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/World;spawnEntity(Lnet/minecraft/entity/Entity;)Z"))
+    private void reeled$syncCastingHand(World world, PlayerEntity player, Hand hand,
+                                       CallbackInfoReturnable<TypedActionResult<ItemStack>> callback) {
+        // The bobber constructor has set fishHook. Store the hand before its spawn data goes to clients.
+        if (player.fishHook instanceof FishingCastHand cast) {
+            cast.reeled$setCastingHand(hand);
+        }
+    }
+
     @ModifyArg(method = "use", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/World;playSound(Lnet/minecraft/entity/player/PlayerEntity;DDDLnet/minecraft/sound/SoundEvent;Lnet/minecraft/sound/SoundCategory;FF)V"), index = 4)
     private SoundEvent reeled$useFishingSounds(SoundEvent sound) {

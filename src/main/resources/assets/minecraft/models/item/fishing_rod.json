@@ -1,0 +1,49 @@
+{
+  "parent": "builtin/entity",
+  "gui_light": "side",
+  "textures": {
+    "particle": "reeled:item/wooden_fishing_rod"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [-35, 0, 20],
+      "translation": [0, 0, 0],
+      "scale": [0.82, 0.82, 0.82]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [-35, 0, 20],
+      "translation": [0, 0, 0],
+      "scale": [0.82, 0.82, 0.82]
+    },
+    "firstperson_righthand": {
+      "rotation": [-52, 0, 24],
+      "translation": [0, 0, 0],
+      "scale": [0.78, 0.78, 0.78]
+    },
+    "firstperson_lefthand": {
+      "rotation": [-52, 0, 24],
+      "translation": [0, 0, 0],
+      "scale": [0.78, 0.78, 0.78]
+    },
+    "gui": {
+      "rotation": [12, -25, -39],
+      "translation": [0, 0, 0],
+      "scale": [0.65, 0.65, 0.65]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 4, 0],
+      "scale": [0.42, 0.42, 0.42]
+    },
+    "fixed": {
+      "rotation": [0, 180, -35],
+      "translation": [0, 0, 0],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    "head": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.65, 0.65, 0.65]
+    }
+  }
+}

@@ -37,6 +37,11 @@ public final class FishingPull {
         return Math.min(MAX_STRENGTH, commonStrength * rarityBonus);
     }
 
+    /** Fastest drift the fish can add toward the bobber, in blocks per tick. */
+    static double speedCap(float strength, boolean crouching) {
+        return MAX_SPEED * strength * (crouching ? CROUCH_MULTIPLIER : 1.0);
+    }
+
     /** Returns the velocity to add this tick without changing vertical or sideways movement. */
     public static Delta velocityDelta(double velocityX, double velocityZ, double offsetX, double offsetZ,
                                       float strength, boolean crouching) {
@@ -54,7 +59,7 @@ public final class FishingPull {
         double multiplier = crouching ? strength * CROUCH_MULTIPLIER : strength;
 
         // Cap only the added pull. Walking faster in the same direction never makes it push back.
-        double speedLimit = Math.min(MAX_SPEED * multiplier, distance - SLACK_DISTANCE);
+        double speedLimit = Math.min(speedCap(strength, crouching), distance - SLACK_DISTANCE);
         double addedSpeed = Math.min(ACCELERATION * multiplier, speedLimit - speedTowardBobber);
         if (addedSpeed <= 0.0) {
             return NO_PULL;
