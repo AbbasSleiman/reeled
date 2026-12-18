@@ -1,4 +1,8 @@
 {
+  "subtitles.reeled.fishing.cast": "Fishing rod casts",
+  "subtitles.reeled.fishing.splash": "Fishing bobber splashes",
+  "subtitles.reeled.fishing.reel": "Fishing reel clicks",
+  "subtitles.reeled.fishing.reel_finish": "Fishing line reels in",
   "fishing.reeled.hold": "Hold %s",
   "fishing.reeled.warning": "Surge soon!",
   "fishing.reeled.surge": "Release!",

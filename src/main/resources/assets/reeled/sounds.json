@@ -1,0 +1,35 @@
+{
+  "fishing.cast": {
+    "subtitle": "subtitles.reeled.fishing.cast",
+    "sounds": [
+      "reeled:fishing/cast"
+    ]
+  },
+  "fishing.splash": {
+    "subtitle": "subtitles.reeled.fishing.splash",
+    "sounds": [
+      "reeled:fishing/water_splash_1",
+      "reeled:fishing/water_splash_2",
+      "reeled:fishing/water_splash_3"
+    ]
+  },
+  "fishing.reel": {
+    "subtitle": "subtitles.reeled.fishing.reel",
+    "sounds": [
+      "reeled:fishing/reel_1",
+      "reeled:fishing/reel_2",
+      "reeled:fishing/reel_3",
+      "reeled:fishing/reel_4",
+      "reeled:fishing/reel_5",
+      "reeled:fishing/reel_6",
+      "reeled:fishing/reel_7"
+    ]
+  },
+  "fishing.reel_finish": {
+    "subtitle": "subtitles.reeled.fishing.reel_finish",
+    "sounds": [
+      "reeled:fishing/reel_long_1",
+      "reeled:fishing/reel_long_2"
+    ]
+  }
+}

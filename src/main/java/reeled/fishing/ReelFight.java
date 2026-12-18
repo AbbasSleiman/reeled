@@ -51,6 +51,11 @@ final class ReelFight {
         stamina = startingStamina;
     }
 
+    /** Reports whether held reel input is still valid for the current phase. */
+    boolean isReeling() {
+        return reelInputTicks > 0 && phase.isStruggle();
+    }
+
     /** Treat held input as a short lease so losing focus or missing refreshes lets the line relax. */
     void setReeling(boolean held) {
         if (outcome == Outcome.ONGOING && phase.isStruggle()) {

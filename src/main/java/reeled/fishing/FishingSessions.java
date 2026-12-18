@@ -16,7 +16,7 @@ import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.world.biome.Biome;
@@ -30,6 +30,7 @@ public final class FishingSessions {
     private static final int MIN_BITE_WAIT_TICKS = 40;
     private static final int MAX_BITE_WAIT_TICKS = 80;
     private static final int DRY_GRACE_TICKS = 10;
+    private static final int REEL_SOUND_INTERVAL_TICKS = 10;
     private static final int STRUGGLE_VIEW_INTERVAL_TICKS = 2;
     private static final int LANDING_VIEW_INTERVAL_TICKS = 8;
     private static final Map<ServerPlayerEntity, Cast> CASTS = new HashMap<>();
@@ -157,6 +158,10 @@ public final class FishingSessions {
             boolean wet = cast.wetThisTick;
             cast.wetThisTick = false;
             if (cast.fight == null) {
+                if (wet && !cast.splashedOnEntry) {
+                    cast.splashedOnEntry = true;
+                    splash(cast, 0.55f, 1.0f, 6);
+                }
                 if (wet && --cast.biteWaitTicks == 0 && !beginFight(cast)) {
                     casts.remove();
                     close(cast);
@@ -183,6 +188,7 @@ public final class FishingSessions {
                 if (cast.fight.isWarningPulse()) {
                     splash(cast, 0.55f, 1.25f, 7);
                 }
+                tickReelSound(cast);
                 int viewInterval = cast.fight.phase().isStruggle()
                         ? STRUGGLE_VIEW_INTERVAL_TICKS : LANDING_VIEW_INTERVAL_TICKS;
                 if (++cast.ticksSinceView >= viewInterval || cast.fight.phase() != previousPhase) {
@@ -270,9 +276,27 @@ public final class FishingSessions {
         FishingBobberEntity bobber = cast.bobber;
         ServerWorld world = cast.player.getServerWorld();
         world.playSound(null, bobber.getX(), bobber.getY(), bobber.getZ(),
-                SoundEvents.ENTITY_FISHING_BOBBER_SPLASH, SoundCategory.NEUTRAL, volume, pitch);
+                FishingSounds.SPLASH, SoundCategory.NEUTRAL, volume, pitch);
         world.spawnParticles(ParticleTypes.SPLASH, bobber.getX(), bobber.getY(), bobber.getZ(),
                 particles, 0.2, 0.08, 0.2, 0.08);
+    }
+
+    private static void tickReelSound(Cast cast) {
+        if (cast.ticksUntilReelSound > 0) {
+            cast.ticksUntilReelSound--;
+        }
+        // Keep the ratchet tied to held input and leave the surge cue room to be heard.
+        if (cast.ticksUntilReelSound == 0 && cast.fight.isReeling()
+                && cast.fight.phase() != FishingPackets.Phase.SURGE) {
+            playAtRod(cast, FishingSounds.REEL, 0.55f);
+            cast.ticksUntilReelSound = REEL_SOUND_INTERVAL_TICKS;
+        }
+    }
+
+    private static void playAtRod(Cast cast, SoundEvent sound, float volume) {
+        ServerPlayerEntity player = cast.player;
+        player.getServerWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
+                sound, SoundCategory.NEUTRAL, volume, 1.0f);
     }
 
     private static void sendView(Cast cast) {
@@ -285,6 +309,7 @@ public final class FishingSessions {
         damageRod(cast);
         switch (outcome) {
             case CAUGHT -> {
+                playAtRod(cast, FishingSounds.REEL_FINISH, 0.8f);
                 FishSpecies caughtSpecies = ReeledItems.speciesOf(cast.hookedFish.getItem());
                 var measurements = reeled.item.FishStacks.measurements(cast.hookedFish);
                 if (caughtSpecies != null && !measurements.isEmpty()) {
@@ -332,6 +357,8 @@ public final class FishingSessions {
         private final FishingBobberEntity bobber;
         private int biteWaitTicks;
         private boolean wetThisTick;
+        private boolean splashedOnEntry;
+        private int ticksUntilReelSound;
         private ReelFight fight;
         private ItemStack hookedFish;
         private int dryTicks;
