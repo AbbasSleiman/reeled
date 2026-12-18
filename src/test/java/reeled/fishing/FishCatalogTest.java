@@ -4,37 +4,94 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 import reeled.fishing.FishSpecies.Bait;
 import reeled.fishing.FishSpecies.Habitat;
+import reeled.fishing.FishSpecies.Rarity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Checks the catch pool and specimen measurements without starting Minecraft. */
 final class FishCatalogTest {
     @Test
-    void inlandWaterOnlyOffersMinnow() {
-        var selected = FishCatalog.select(Habitat.INLAND, Bait.WORM, new Random(0));
-        assertEquals("reeled:minnow", selected.orElseThrow().id());
+    void catchesStackThroughRare() {
+        assertEquals(64, Rarity.COMMON.maxStackSize());
+        assertEquals(64, Rarity.UNCOMMON.maxStackSize());
+        assertEquals(64, Rarity.RARE.maxStackSize());
+        assertEquals(1, Rarity.EPIC.maxStackSize());
+        assertEquals(1, Rarity.LEGENDARY.maxStackSize());
+        assertEquals(1, Rarity.MYTHIC.maxStackSize());
+        assertEquals(1, Rarity.WONDROUS.maxStackSize());
+    }
+
+    @Test
+    void tropicalFishAndPufferfishHaveNoCookingFormsOrRecipes() {
+        for (String name : new String[] {"tropical_fish", "pufferfish"}) {
+            var fish = FishCatalog.SPECIES.stream().filter(species -> species.id().equals("minecraft:" + name))
+                    .findFirst().orElseThrow();
+            assertFalse(fish.canCook(), name);
+            for (String method : new String[] {"smelting", "smoking", "campfire_cooking"}) {
+                String path = "/data/reeled/recipes/cooked_" + name + "_from_" + method + ".json";
+                assertNull(getClass().getResource(path), path);
+            }
+        }
+        assertNotNull(getClass().getResource("/data/reeled/recipes/cooked_salmon_from_smelting.json"));
+    }
+
+    @Test
+    void rosterKeepsThirteenSpeciesAndSalmonHasNoFoodEffect() {
+        assertEquals(13, FishCatalog.SPECIES.size());
+        var salmon = FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals("reeled:salmon"))
+                .findFirst().orElseThrow();
+        assertNull(salmon.foodOverride().effect());
+        assertTrue(salmon.canCook());
+    }
+
+    @Test
+    void inlandWaterOffersMinnowAndBluegill() {
+        int common = Rarity.COMMON.catchWeight();
+        assertEquals("reeled:minnow", rollAt(Habitat.INLAND, 0, 2 * common));
+        assertEquals("reeled:bluegill", rollAt(Habitat.INLAND, common, 2 * common));
+    }
+
+    @Test
+    void lushCavesIncludeGlimmerKoiAsACollectionCatch() {
+        int koiStart = 2 * Rarity.COMMON.catchWeight();
+        assertEquals("reeled:glimmer_koi", rollAt(Habitat.LUSH_CAVE, koiStart, koiStart + Rarity.EPIC.catchWeight()));
+        assertTrue(FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals("reeled:glimmer_koi"))
+                .allMatch(fish -> fish.foodOverride() == null));
+    }
+
+    @Test
+    void brookTroutCanBiteInFrozenRiversAndForestWaters() {
+        assertTrue(canBite("reeled:brook_trout", Habitat.COLD_RIVER));
+        assertTrue(canBite("reeled:brook_trout", Habitat.FOREST_WATER));
+        assertFalse(canBite("reeled:brook_trout", Habitat.WARM_OCEAN));
     }
 
     @Test
     void deepOceanOffersBothVanillaFishAndReeledFish() {
-        int jellyStart = FishSpecies.Rarity.RARE.catchWeight();
-        int codStart = jellyStart + FishSpecies.Rarity.EPIC.catchWeight();
-        int vanillaSalmonStart = codStart + FishSpecies.Rarity.COMMON.catchWeight();
-        int total = vanillaSalmonStart + FishSpecies.Rarity.UNCOMMON.catchWeight();
+        int jellyStart = Rarity.RARE.catchWeight();
+        int oarfishStart = jellyStart + Rarity.EPIC.catchWeight();
+        int codStart = oarfishStart + Rarity.RARE.catchWeight();
+        int total = codStart + Rarity.COMMON.catchWeight();
 
         assertEquals("reeled:salmon", rollAt(Habitat.DEEP_OCEAN, jellyStart - 1, total));
         assertEquals("reeled:moon_jelly", rollAt(Habitat.DEEP_OCEAN, jellyStart, total));
+        assertEquals("reeled:oarfish", rollAt(Habitat.DEEP_OCEAN, oarfishStart, total));
         assertEquals("minecraft:cod", rollAt(Habitat.DEEP_OCEAN, codStart, total));
-        assertEquals("minecraft:salmon", rollAt(Habitat.DEEP_OCEAN, vanillaSalmonStart, total));
+        assertFalse(FishCatalog.SPECIES.stream().anyMatch(fish -> fish.id().equals("minecraft:salmon")));
     }
 
     @Test
     void warmOceanOffersTropicalFishAndPufferfish() {
-        int tropicalStart = FishSpecies.Rarity.RARE.catchWeight();
-        int pufferStart = tropicalStart + FishSpecies.Rarity.UNCOMMON.catchWeight();
-        int total = pufferStart + FishSpecies.Rarity.RARE.catchWeight();
+        int eelStart = Rarity.RARE.catchWeight();
+        int tropicalStart = eelStart + Rarity.UNCOMMON.catchWeight();
+        int pufferStart = tropicalStart + Rarity.UNCOMMON.catchWeight();
+        int total = pufferStart + Rarity.RARE.catchWeight();
 
+        assertEquals("reeled:eel", rollAt(Habitat.WARM_OCEAN, eelStart, total));
         assertEquals("minecraft:tropical_fish", rollAt(Habitat.WARM_OCEAN, tropicalStart, total));
         assertEquals("minecraft:pufferfish", rollAt(Habitat.WARM_OCEAN, pufferStart, total));
     }
@@ -67,6 +124,11 @@ final class FishCatalogTest {
             }
             assertTrue(changed, species.id());
         }
+    }
+
+    private static boolean canBite(String id, Habitat habitat) {
+        return FishCatalog.SPECIES.stream()
+                .anyMatch(fish -> fish.id().equals(id) && fish.bait() == Bait.WORM && fish.habitats().contains(habitat));
     }
 
     private static String rollAt(Habitat habitat, int roll, int expectedTotal) {

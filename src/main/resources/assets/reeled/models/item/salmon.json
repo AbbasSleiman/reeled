@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "reeled:item/salmon"
+    "layer0": "reeled:item/raw_salmon"
   }
 }

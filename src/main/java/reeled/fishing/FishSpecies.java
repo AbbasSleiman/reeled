@@ -8,6 +8,11 @@ import java.util.random.RandomGenerator;
 public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait bait,
                           int minLengthCm, int maxLengthCm, int minWeightGrams, int maxWeightGrams,
                           Food foodOverride) {
+    /** Reeled foods can cook, and native Cod uses its existing cooking recipes. */
+    public boolean canCook() {
+        return foodOverride != null || id.equals("minecraft:cod");
+    }
+
     public Measurements rollMeasurements(RandomGenerator random) {
         double size = random.nextDouble();
         // Bias Common catches toward the lower end without removing the largest possible specimens.
@@ -22,7 +27,7 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
     }
 
     public enum Rarity {
-        COMMON(1800, 64), UNCOMMON(350, 64), RARE(120, 1), EPIC(10, 1),
+        COMMON(1800, 64), UNCOMMON(350, 64), RARE(120, 64), EPIC(10, 1),
         LEGENDARY(4, 1), MYTHIC(2, 1), WONDROUS(1, 1);
 
         private final int catchWeight;
@@ -47,15 +52,23 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
     }
 
     public enum Habitat {
-        INLAND, RIVER, SWAMP, OCEAN, WARM_OCEAN, DEEP_OCEAN
+        INLAND, FOREST_WATER, LUSH_CAVE, RIVER, COLD_RIVER, SWAMP, OCEAN, WARM_OCEAN, DEEP_OCEAN
     }
 
     public enum Bait {
         WORM
     }
 
-    /** A zero effect duration gives the fish ordinary food behavior. */
-    public record Food(int hunger, float saturationModifier, int waterBreathingTicks) {}
+    public enum FoodEffect {
+        NIGHT_VISION
+    }
+
+    /** Custom raw food value and an optional effect shared with its cooked form. */
+    public record Food(int hunger, float saturationModifier, FoodEffect effect, int effectTicks) {
+        public Food(int hunger, float saturationModifier) {
+            this(hunger, saturationModifier, null, 0);
+        }
+    }
 
     public record Measurements(int lengthCm, int weightGrams) {}
 }

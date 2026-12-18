@@ -51,7 +51,7 @@ public final class FishTooltip implements TooltipComponent {
 
     private FishTooltip(Data data) {
         FishSpecies species = data.species();
-        accent = rarityColor(species.rarity());
+        accent = FishRarityColors.color(species.rarity());
         epic = species.rarity() == Rarity.EPIC;
         customCorners = epic && MinecraftClient.getInstance().getResourceManager().getResource(EPIC_CORNERS).isPresent();
 
@@ -209,17 +209,5 @@ public final class FishTooltip implements TooltipComponent {
         context.fill(x - 1, y, x + 2, y + 1, z, 0xFFE9BDFF);
         context.fill(x, y - 1, x + 1, y + 2, z, 0xFFE9BDFF);
         context.fill(x, y, x + 1, y + 1, z, 0xFFFFF2FC);
-    }
-
-    private static int rarityColor(Rarity rarity) {
-        return switch (rarity) {
-            case COMMON -> 0xD7DCE1;
-            case UNCOMMON -> 0x72D18D;
-            case RARE -> 0x6DB5FF;
-            case EPIC -> 0xCB9BFF;
-            case LEGENDARY -> 0xFFC16D;
-            case MYTHIC -> 0xFF8BB0;
-            case WONDROUS -> 0x7FF4EC;
-        };
     }
 }

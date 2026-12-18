@@ -6,7 +6,8 @@
   "client": [
     "DrawContextMixin",
     "FishTooltipDataMixin",
-    "FishingBobberRendererMixin"
+    "FishingBobberRendererMixin",
+    "HandledScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

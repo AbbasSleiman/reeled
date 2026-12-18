@@ -247,11 +247,20 @@ public final class FishingSessions {
         if (biome.isIn(BiomeTags.IS_OCEAN)) {
             return Habitat.OCEAN;
         }
+        if (biome.matchesKey(BiomeKeys.FROZEN_RIVER)) {
+            return Habitat.COLD_RIVER;
+        }
         if (biome.isIn(BiomeTags.IS_RIVER)) {
             return Habitat.RIVER;
         }
         if (biome.matchesKey(BiomeKeys.SWAMP) || biome.matchesKey(BiomeKeys.MANGROVE_SWAMP)) {
             return Habitat.SWAMP;
+        }
+        if (biome.matchesKey(BiomeKeys.LUSH_CAVES)) {
+            return Habitat.LUSH_CAVE;
+        }
+        if (biome.isIn(BiomeTags.IS_FOREST)) {
+            return Habitat.FOREST_WATER;
         }
         return Habitat.INLAND;
     }

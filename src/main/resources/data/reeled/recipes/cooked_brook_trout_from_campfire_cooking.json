@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:brook_trout"
+  },
+  "result": "reeled:cooked_brook_trout",
+  "experience": 0.35,
+  "cookingtime": 600
+}

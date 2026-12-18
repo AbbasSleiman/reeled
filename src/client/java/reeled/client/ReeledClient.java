@@ -8,6 +8,7 @@ public final class ReeledClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FishTooltip.register();
+        FishSlotFrame.register();
         new FishingHud().register();
         Reeled.LOGGER.info("Reeled client initialized.");
     }

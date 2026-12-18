@@ -28,8 +28,33 @@ public final class FishStacks {
         return stack;
     }
 
+    /** Returns a new measured result for the fish that will be consumed from the input stack. */
+    public static ItemStack cookedResult(ItemStack raw, ItemStack recipeResult) {
+        if (!isFishCooking(raw, recipeResult)) {
+            return recipeResult;
+        }
+        List<Measurements> specimens = measurements(raw, 1);
+        if (specimens.isEmpty()) {
+            return recipeResult;
+        }
+
+        // Vanilla decrements the input from the tail. Copy that fish without editing the shared recipe result.
+        ItemStack cooked = recipeResult.copy();
+        write(cooked, specimens);
+        return cooked;
+    }
+
+    public static boolean isFishCooking(ItemStack raw, ItemStack result) {
+        return ReeledItems.isCookedForm(raw, result);
+    }
+
     /** Reads a catch or an older stack of identical catches without mutating the item. */
     public static List<Measurements> measurements(ItemStack stack) {
+        return measurements(stack, MAX_SPECIMENS);
+    }
+
+    // Cooking and merge checks can read just the tail rather than decoding a full stack every tick.
+    private static List<Measurements> measurements(ItemStack stack, int limit) {
         int count = stack.getCount();
         if (count < 1 || count > MAX_SPECIMENS) {
             return List.of();
@@ -38,19 +63,21 @@ public final class FishStacks {
         if (data == null) {
             return List.of();
         }
+        int readCount = Math.min(limit, count);
         if (data.contains(SPECIMENS, NbtElement.INT_ARRAY_TYPE)) {
             int[] specimens = data.getIntArray(SPECIMENS);
             if (specimens.length != count * FIELDS_PER_SPECIMEN) {
                 return List.of();
             }
-            List<Measurements> values = new ArrayList<>(count);
-            for (int i = 0; i < specimens.length; i += FIELDS_PER_SPECIMEN) {
+            List<Measurements> values = new ArrayList<>(readCount);
+            int offset = (count - readCount) * FIELDS_PER_SPECIMEN;
+            for (int i = offset; i < specimens.length; i += FIELDS_PER_SPECIMEN) {
                 values.add(new Measurements(specimens[i], specimens[i + 1]));
             }
             return values;
         }
         if (data.contains(LENGTH, NbtElement.INT_TYPE) && data.contains(WEIGHT, NbtElement.INT_TYPE)) {
-            return Collections.nCopies(count, new Measurements(data.getInt(LENGTH), data.getInt(WEIGHT)));
+            return Collections.nCopies(readCount, new Measurements(data.getInt(LENGTH), data.getInt(WEIGHT)));
         }
         return List.of();
     }
@@ -62,7 +89,7 @@ public final class FishStacks {
         }
         FishSpecies species = ReeledItems.speciesOf(first.getItem());
         return species != null && species.rarity().maxStackSize() > 1
-                && !measurements(first).isEmpty() && !measurements(second).isEmpty()
+                && !measurements(first, 1).isEmpty() && !measurements(second, 1).isEmpty()
                 && Objects.equals(otherNbt(first), otherNbt(second));
     }
 

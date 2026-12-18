@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "reeled-refmap.json",
   "mixins": [
+    "AbstractCookingRecipeMixin",
+    "AbstractFurnaceBlockEntityMixin",
     "FishingBobberMixin",
     "FishingRodMixin",
     "HopperBlockEntityMixin",

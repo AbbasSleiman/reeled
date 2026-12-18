@@ -16,20 +16,30 @@ This slice uses vanilla casting and bobber movement. Lure and Luck of the Sea ha
 
 | Fish | Rarity | Prototype habitat | Food |
 | --- | --- | --- | --- |
-| Minnow | Common | Inland water, rivers, and swamps | Restores 1 hunger |
-| Salmon (Reeled) | Rare | Rivers and oceans | Restores 3 hunger and grants 10 seconds of Water Breathing |
-| Catfish | Uncommon | Rivers and swamps | Restores 2 hunger |
-| Moon Jelly | Epic | Deep oceans | Collection item |
+| Raw Minnow | Common | Inland water, rivers, and swamps | 1 hunger |
+| Raw Salmon | Rare | Rivers and oceans | 3 hunger |
+| Raw Catfish | Uncommon | Rivers and swamps | 2 hunger |
+| Moon Jelly | Epic | Deep oceans | Collection |
+| Raw Bluegill | Common | Inland ponds, forest waters, and lush cave pools | 1 hunger |
+| Raw Brook Trout | Uncommon | Frozen rivers and forest waters | 2 hunger |
+| Raw Carp | Common | Rivers and swamps | 2 hunger |
+| Raw Eel | Uncommon | Rivers and warm oceans | 2 hunger |
+| Raw Oarfish | Rare | Deep oceans | 3 hunger, Night Vision for 20 seconds |
+| Glimmer Koi | Epic | Lush cave pools | Collection |
 
-The catch pool also includes vanilla Cod (Common), Raw Salmon (Uncommon), Tropical Fish (Uncommon), and Pufferfish (Rare). Cod bites in oceans and deep oceans, Raw Salmon also bites in rivers, and Tropical Fish and Pufferfish bite in warm or lukewarm oceans. They keep their vanilla item IDs and food effects.
+The catch pool also includes vanilla Cod (Common), Tropical Fish (Uncommon), and Pufferfish (Rare). Reeled supplies the Salmon caught through its fishing mechanic.
+
+Cook eligible catches in a furnace, smoker, or campfire. Tropical Fish and Pufferfish stay raw. Cooked fish keep their specimen measurements and food effects. Measured and unmeasured fish use separate output stacks, so clear the furnace or smoker output when switching between them.
 
 Common fish are more likely to bite where they live, tend to be smaller, and tire sooner. Large Common catches are still possible.
 
-Common and Uncommon catches of the same species can stack across different measurements. The tooltip shows the stack's total weight, and the fish keep their individual measurements when separated. Unmeasured fish stack with other unmeasured fish. Rare and higher measured catches have a stack limit of one.
+Common, Uncommon, and Rare catches of the same species can stack across different measurements. The tooltip shows the stack's total weight, and the fish keep their individual measurements when separated. Unmeasured fish stack with other unmeasured fish. Epic and higher catches have a stack limit of one.
 
 Hold **Shift** over a fish to see habitat, bait, and food effects. Epic tooltips have an animated frame. To use custom Epic corner art, add a transparent 16×16 PNG at `src/main/resources/assets/reeled/textures/gui/tooltip/epic_corners.png`. Lay out four 8×8 sprites in top-left, top-right, bottom-left, and bottom-right order.
 
-Put the item sprites in `src/main/resources/assets/reeled/textures/item/` as `worm.png`, `minnow.png`, `salmon.png`, `catfish.png`, and `moon_jelly.png`. The item models already point to those filenames.
+Inventory fish have a frame that gets brighter and more ornate with rarity. To supply your own frames, put transparent 18×18 PNGs in `src/main/resources/assets/reeled/textures/gui/fish_slots/`. Name them after the tier (`common.png`, `uncommon.png`, `rare.png`, `epic.png`, `legendary.png`, `mythic.png`, or `wondrous.png`). Keep the central 16×16 area clear for the item icon.
+
+Item sprites live in `src/main/resources/assets/reeled/textures/item/`. Use `raw_<fish>.png` for raw Reeled fish and `cooked_<fish>.png` for cooked sprites. The collection fish use `moon_jelly.png` and `glimmer_koi.png`.
 
 ## Toolchain
 
