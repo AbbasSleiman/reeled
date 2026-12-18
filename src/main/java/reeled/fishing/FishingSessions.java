@@ -285,6 +285,11 @@ public final class FishingSessions {
         damageRod(cast);
         switch (outcome) {
             case CAUGHT -> {
+                FishSpecies caughtSpecies = ReeledItems.speciesOf(cast.hookedFish.getItem());
+                var measurements = reeled.item.FishStacks.measurements(cast.hookedFish);
+                if (caughtSpecies != null && !measurements.isEmpty()) {
+                    reeled.journal.FishJournal.get(cast.player).record(cast.player, caughtSpecies, measurements.get(0));
+                }
                 Text fishName = cast.hookedFish.getName();
                 // The inventory helper drops the fish at the player if there is no space.
                 cast.player.getInventory().offerOrDrop(cast.hookedFish);

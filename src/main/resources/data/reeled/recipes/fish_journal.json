@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [{ "item": "minecraft:book" }, { "item": "minecraft:ink_sac" }, { "item": "minecraft:paper" }],
+  "result": { "item": "reeled:fish_journal", "count": 1 }
+}

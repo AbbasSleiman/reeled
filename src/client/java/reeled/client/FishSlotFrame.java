@@ -17,7 +17,6 @@ import reeled.item.ReeledItems;
 /** Draws fish rarity frames underneath the inventory icon and its stack count. */
 public final class FishSlotFrame implements SimpleSynchronousResourceReloadListener {
     private static final int FRAME_SIZE = 18;
-    private static final int ICON_SIZE = 16;
     private static final Identifier RELOAD_ID = new Identifier(Reeled.MOD_ID, "fish_slot_frames");
     private static final FishSlotFrame INSTANCE = new FishSlotFrame();
 
@@ -59,47 +58,13 @@ public final class FishSlotFrame implements SimpleSynchronousResourceReloadListe
         }
 
         Rarity rarity = species.rarity();
+        FishFrameGradient.drawSlot(context, x - 1, y - 1, FRAME_SIZE, rarity);
         Identifier texture = INSTANCE.textures.get(rarity);
         if (texture != null) {
             context.drawTexture(texture, x - 1, y - 1, 0, 0, FRAME_SIZE, FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
-        } else {
-            context.draw(() -> drawDefault(context, x, y, rarity));
         }
-    }
-
-    private static void drawDefault(DrawContext context, int x, int y, Rarity rarity) {
-        // The catalog orders tiers from Common to Wondrous. Increase opacity and corner length in that order.
-        int tier = rarity.ordinal();
-        int accent = FishRarityColors.color(rarity);
-        int outline = (96 + tier * 26) << 24 | accent;
-        context.drawBorder(x - 1, y - 1, FRAME_SIZE, FRAME_SIZE, outline);
-        if (tier == 0) {
-            return;
-        }
-
-        int corner = (112 + tier * 23) << 24 | accent;
-        int right = x + ICON_SIZE - 1;
-        int bottom = y + ICON_SIZE - 1;
-        drawCorner(context, x, y, tier, 1, 1, corner);
-        drawCorner(context, right, y, tier, -1, 1, corner);
-        drawCorner(context, x, bottom, tier, 1, -1, corner);
-        drawCorner(context, right, bottom, tier, -1, -1, corner);
-
-        if (tier >= Rarity.LEGENDARY.ordinal()) {
-            int middle = x + ICON_SIZE / 2;
-            int highlight = 0xFFF9F1FF;
-            context.fill(middle - 1, y - 1, middle + 2, y, highlight);
-            context.fill(middle - 1, bottom + 1, middle + 2, bottom + 2, highlight);
-        }
-    }
-
-    private static void drawCorner(DrawContext context, int x, int y, int length,
-                                   int horizontal, int vertical, int color) {
-        int endX = x + horizontal * (length - 1);
-        int endY = y + vertical * (length - 1);
-        context.fill(Math.min(x, endX), y, Math.max(x, endX) + 1, y + 1, color);
-        if (length > 1) {
-            context.fill(x, Math.min(y, endY), x + 1, Math.max(y, endY) + 1, color);
+        if (RarityGlints.animated(rarity)) {
+            context.draw(() -> RarityGlints.draw(context, x - 1, y - 1, FRAME_SIZE, FRAME_SIZE, 0, rarity));
         }
     }
 }

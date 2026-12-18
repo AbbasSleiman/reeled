@@ -36,7 +36,7 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - Assign rarity to species: Common, Uncommon, Rare, Epic, Legendary, Mythic, Wondrous. Wondrous is the extremely rare final tier.
 - The fishing prototype has a struggle and a landing. Hold to tire the fish and draw the line taut. Release to ease tension and let the line sag before a surge. The fish pulls the player gently during the struggle, and crouching reduces the pull. Once the fish is tired, land it with one click in a random target zone on the sweeping marker. Fish size, weight, and rarity will affect difficulty in a later milestone. Bracing by moving backward is planned.
 - Progress entirely through catches and crafting materials, with better rods, bait, and crafted upgrades. No quests or fishing experience levels. A dedicated fishing tool block is planned, with its function undecided.
-- Each player has a personal collection journal. Breeding and tanks are future expansion ideas, outside the first milestone.
+- Each player has a personal collection journal. The book lists each species once, in rarity order from Common to Wondrous. Breeding and tanks are future expansion ideas, outside the first milestone.
 - Initial catch conditions use biome/water habitat and bait. Additional conditions can be considered later.
 - Failure loses the fish and consumed bait, with ordinary rod durability use; no harsher special failure penalties.
 - The user supplies custom sounds, animations, and textures. Provide asset requirements and art direction when needed, and references when requested.
@@ -44,6 +44,7 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - Fish initially exist as caught items with custom visuals; swimming world entities are outside the initial scope.
 - The starter item prototype uses Minnow, Salmon, Catfish, and Moon Jelly, with Worm as the first bait. Species define their habitat, bait preference, and food value. Each catch keeps its own length and weight.
 - Common, Uncommon, and Rare fish can stack and are edible. Some fish have food effects. Tropical Fish and Pufferfish follow vanilla cooking restrictions. Epic through Wondrous fish are individual collection catches. Preserve each fish's measurements when implementing stacks that can combine different specimens.
+- Abyssal Lanternfish and Stormfin are Legendary collection catches. Worldroot Koi is a Wondrous collection catch.
 - Aim for a cozy style with its own identity; matching vanilla's style is not a requirement.
 - The user has substantial Fabric modding experience. Comments should focus on general logic and design decisions rather than programming fundamentals.
 

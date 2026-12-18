@@ -1,0 +1,230 @@
+package reeled.client;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+import reeled.fishing.FishCatalog;
+import reeled.fishing.FishSpecies;
+import reeled.fishing.FishSpecies.Rarity;
+import reeled.journal.FishJournal;
+
+/** Each species has one entry, under its rarity. A tier can span several leaves. */
+public final class FishJournalScreen extends Screen {
+    private static final Identifier BOOK = new Identifier("reeled", "textures/gui/journal_book.png");
+    private static final Identifier ART = new Identifier("reeled", "textures/gui/journal_details.png");
+    private static final int INK = 0x523425, TEAL = 0x155453;
+    private record Leaf(Rarity rarity, List<FishSpecies> fish) {}
+    private final List<Leaf> leaves = new ArrayList<>();
+    private final Map<String, FishJournal.Record> records;
+    private int spread;
+    private int hover = -1;
+    private Text hint;
+
+    public FishJournalScreen(Map<String, FishJournal.Record> records) {
+        super(Text.translatable("journal.reeled.title"));
+        this.records = records;
+        // Rarity order runs from Common to Wondrous. Keep catalog order within each tier.
+        for (Rarity rarity : Rarity.values()) {
+            var fish = FishCatalog.SPECIES.stream().filter(species -> species.rarity() == rarity).toList();
+            for (int i = 0; i < fish.size(); i += 2) {
+                leaves.add(new Leaf(rarity, fish.subList(i, Math.min(i + 2, fish.size()))));
+            }
+        }
+    }
+
+    private int last() { return (leaves.size() + 1) / 2; }
+
+    private void art(DrawContext ctx, int x, int y, int u, int v, int w, int h) {
+        ctx.drawTexture(ART, x, y, u, v, w, h, 256, 128);
+    }
+
+    private void label(DrawContext ctx, Text text, int x, int y, int maxWidth, int color) {
+        int width = textRenderer.getWidth(text);
+        float scale = Math.min(1f, (float) maxWidth / Math.max(1, width));
+        var m = ctx.getMatrices();
+        m.push();
+        m.translate(x, y, 0);
+        m.scale(scale, scale, 1);
+        ctx.drawText(textRenderer, text, -width / 2, 0, color, false);
+        m.pop();
+    }
+
+    private void heading(DrawContext ctx, int x, Text text, boolean rust) {
+        art(ctx, x - 62, 13, 104, rust ? 22 : 0, 124, 19);
+        label(ctx, text, x, 19, 90, 0xfff1c5);
+    }
+
+    private Text rarityName(Rarity rarity) {
+        return Text.translatable("fish.reeled.rarity." + rarity.id());
+    }
+
+    private boolean found(FishSpecies fish) {
+        return records.containsKey(fish.id()) && records.get(fish.id()).count() > 0;
+    }
+
+    private Text name(FishSpecies fish) {
+        return found(fish) ? Registries.ITEM.get(new Identifier(fish.id())).getName()
+                : Text.translatable("journal.reeled.undiscovered");
+    }
+
+    private void specimen(DrawContext ctx, FishSpecies fish, int x, int y, int scale) {
+        int size = 24 * scale;
+        boolean known = found(fish);
+        art(ctx, x, y, known ? 0 : size, scale == 1 ? 50 : 0, size, size);
+        Identifier id = new Identifier(fish.id());
+        String prefix = id.getNamespace().equals("reeled") && fish.foodOverride() != null ? "raw_" : "";
+        Identifier texture = new Identifier(id.getNamespace(), "textures/item/" + prefix + id.getPath() + ".png");
+        var m = ctx.getMatrices();
+        m.push();
+        m.translate(x + 4 * scale, y + 4 * scale, 0);
+        m.scale(scale, scale, 1);
+        if (known && RarityGlints.animated(fish.rarity())) {
+            // Use the same animated atlas sprite as the inventory item.
+            ctx.drawItem(new ItemStack(Registries.ITEM.get(id)), 0, 0);
+        } else {
+            // Undiscovered fish use the static source texture for a steady silhouette.
+            if (!known) ctx.setShaderColor(0, 0, 0, 1);
+            ctx.drawTexture(texture, 0, 0, 0, 0, 16, 16, 16, 16);
+            if (!known) ctx.setShaderColor(1, 1, 1, 1);
+        }
+        m.pop();
+    }
+
+    private boolean link(int mx, int my, int x, int y, int w, int h, int target) {
+        if (!contains(mx, my, x, y, w, h)) return false;
+        hover = target;
+        return true;
+    }
+
+    private static boolean contains(int mx, int my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    private Text habitatHint(FishSpecies fish) {
+        return Text.translatable("journal.reeled.found_in", FishTooltip.habitatList(fish));
+    }
+
+    private void overview(DrawContext ctx, int mx, int my) {
+        heading(ctx, 81, title, false);
+        heading(ctx, 227, Text.translatable("journal.reeled.rarities"), true);
+        // Use the same page order for the index and its links to the detailed entries.
+        int slot = 0;
+        for (int i = 0; i < leaves.size(); i++) {
+            for (FishSpecies species : leaves.get(i).fish()) {
+                int x = 27 + 28 * (slot % 4), y = 37 + 27 * (slot / 4);
+                if (link(mx, my, x, y, 24, 24, 1 + i / 2)) {
+                    ctx.fill(x - 1, y - 1, x + 25, y + 25, 0xffb75c35);
+                    hint = found(species) ? name(species) : habitatHint(species);
+                }
+                specimen(ctx, species, x, y, 1);
+                slot++;
+            }
+        }
+        var fish = FishCatalog.SPECIES;
+        label(ctx, Text.translatable("journal.reeled.progress", fish.stream().filter(this::found).count(), fish.size()),
+                81, 149, 110, TEAL);
+        int y = 36;
+        for (int i = 0; i < leaves.size(); i++) {
+            Rarity rarity = leaves.get(i).rarity();
+            if (i > 0 && leaves.get(i - 1).rarity() == rarity) continue;
+            boolean focus = link(mx, my, 169, y - 2, 116, 14, 1 + i / 2);
+            if (focus) ctx.fill(169, y - 2, 285, y + 10, 0xffefc78c);
+            ctx.fill(174, y + 2, 180, y + 8, 0xff000000 | FishRarityColors.color(rarity));
+            label(ctx, rarityName(rarity), 227, y, 84, focus ? TEAL : INK);
+            label(ctx, Text.literal(String.valueOf(i + 1)), 277, y, 14, INK);
+            y += 14;
+        }
+    }
+
+    private void leaf(DrawContext ctx, int index, int x, int mx, int my) {
+        if (index >= leaves.size()) return;
+        Leaf page = leaves.get(index);
+        heading(ctx, x, rarityName(page.rarity()), false);
+        for (int i = 0; i < page.fish().size(); i++) {
+            FishSpecies fish = page.fish().get(i);
+            int y = 39 + i * 63;
+            specimen(ctx, fish, x - 59, y, 2);
+            label(ctx, name(fish), x + 25, y + 2, 68, TEAL);
+            ctx.fill(x - 6, y + 13, x + 57, y + 14, 0xffd6aa70);
+            if (found(fish)) {
+                var r = records.get(fish.id());
+                label(ctx, Text.translatable("journal.reeled.count", r.count()), x + 25, y + 17, 67, INK);
+                label(ctx, Text.translatable("journal.reeled.longest", decimal(r.longestCm(), 100)), x + 25, y + 28, 67, INK);
+                label(ctx, Text.translatable("journal.reeled.heaviest", decimal(r.heaviestGrams(), 1000)), x + 25, y + 39, 67, INK);
+            } else {
+                label(ctx, Text.literal("?"), x + 25, y + 26, 65, INK);
+                if (contains(mx, my, x - 59, y, 48, 48)) {
+                    hint = habitatHint(fish);
+                }
+            }
+        }
+        label(ctx, Text.literal(String.valueOf(index + 1)), x, 173, 30, INK);
+    }
+
+    private static String decimal(int value, int divisor) {
+        return String.format(Locale.ROOT, "%.2f", (double) value / divisor);
+    }
+
+    @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        renderBackground(ctx);
+        int x = (width - 308) / 2, y = (height - 212) / 2;
+        int mx = mouseX - x, my = mouseY - y;
+        hover = -1;
+        hint = null;
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        ctx.drawTexture(BOOK, 0, 0, 0, 0, 308, 212, 308, 212);
+        if (spread == 0) {
+            overview(ctx, mx, my);
+        } else {
+            leaf(ctx, spread * 2 - 2, 81, mx, my);
+            leaf(ctx, spread * 2 - 1, 227, mx, my);
+            boolean back = link(mx, my, 22, 169, 24, 16, spread - 1);
+            art(ctx, 22, 169, 54, back ? 70 : 50, 24, 16);
+            boolean home = link(mx, my, 111, 169, 23, 16, 0);
+            art(ctx, 111, 169, home ? 134 : 108, 50, 23, 16);
+        }
+        if (spread < last()) {
+            boolean next = link(mx, my, 262, 169, 24, 16, spread + 1);
+            art(ctx, 262, 169, 80, next ? 70 : 50, 24, 16);
+        }
+        ctx.getMatrices().pop();
+        if (hint != null) {
+            ctx.drawOrderedTooltip(textRenderer, textRenderer.wrapLines(hint, 180), mouseX, mouseY);
+        }
+    }
+
+    private void turn(int target) {
+        spread = Math.max(0, Math.min(last(), target));
+        hover = -1;
+    }
+
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0 && hover >= 0) {
+            turn(hover);
+            return true;
+        }
+        return super.mouseClicked(x, y, button);
+    }
+
+    @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        switch (key) {
+            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_PAGE_UP -> turn(spread - 1);
+            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_PAGE_DOWN -> turn(spread + 1);
+            case GLFW.GLFW_KEY_HOME -> turn(0);
+            default -> { return super.keyPressed(key, scan, modifiers); }
+        }
+        return true;
+    }
+
+    @Override public boolean shouldPause() { return false; }
+}

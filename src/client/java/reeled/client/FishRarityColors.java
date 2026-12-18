@@ -14,7 +14,7 @@ final class FishRarityColors {
             case EPIC -> 0xCB9BFF;
             case LEGENDARY -> 0xFFC16D;
             case MYTHIC -> 0xFF8BB0;
-            case WONDROUS -> 0x7FF4EC;
+            case WONDROUS -> 0xF34D68;
         };
     }
 }

@@ -1,6 +1,7 @@
 package reeled.fishing;
 
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import reeled.fishing.FishSpecies.Bait;
 import reeled.fishing.FishSpecies.Habitat;
@@ -40,8 +41,8 @@ final class FishCatalogTest {
     }
 
     @Test
-    void rosterKeepsThirteenSpeciesAndSalmonHasNoFoodEffect() {
-        assertEquals(13, FishCatalog.SPECIES.size());
+    void rosterHasSixteenSpeciesAndSalmonHasNoFoodEffect() {
+        assertEquals(16, FishCatalog.SPECIES.size());
         var salmon = FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals("reeled:salmon"))
                 .findFirst().orElseThrow();
         assertNull(salmon.foodOverride().effect());
@@ -58,7 +59,10 @@ final class FishCatalogTest {
     @Test
     void lushCavesIncludeGlimmerKoiAsACollectionCatch() {
         int koiStart = 2 * Rarity.COMMON.catchWeight();
-        assertEquals("reeled:glimmer_koi", rollAt(Habitat.LUSH_CAVE, koiStart, koiStart + Rarity.EPIC.catchWeight()));
+        int worldrootStart = koiStart + Rarity.EPIC.catchWeight();
+        int total = worldrootStart + Rarity.WONDROUS.catchWeight();
+        assertEquals("reeled:glimmer_koi", rollAt(Habitat.LUSH_CAVE, koiStart, total));
+        assertEquals("reeled:worldroot_koi", rollAt(Habitat.LUSH_CAVE, worldrootStart, total));
         assertTrue(FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals("reeled:glimmer_koi"))
                 .allMatch(fish -> fish.foodOverride() == null));
     }
@@ -75,7 +79,9 @@ final class FishCatalogTest {
         int jellyStart = Rarity.RARE.catchWeight();
         int oarfishStart = jellyStart + Rarity.EPIC.catchWeight();
         int codStart = oarfishStart + Rarity.RARE.catchWeight();
-        int total = codStart + Rarity.COMMON.catchWeight();
+        int lanternfishStart = codStart + Rarity.COMMON.catchWeight();
+        int total = lanternfishStart + Rarity.LEGENDARY.catchWeight();
+        assertEquals("reeled:abyssal_lanternfish", rollAt(Habitat.DEEP_OCEAN, lanternfishStart, total));
 
         assertEquals("reeled:salmon", rollAt(Habitat.DEEP_OCEAN, jellyStart - 1, total));
         assertEquals("reeled:moon_jelly", rollAt(Habitat.DEEP_OCEAN, jellyStart, total));
@@ -94,6 +100,27 @@ final class FishCatalogTest {
         assertEquals("reeled:eel", rollAt(Habitat.WARM_OCEAN, eelStart, total));
         assertEquals("minecraft:tropical_fish", rollAt(Habitat.WARM_OCEAN, tropicalStart, total));
         assertEquals("minecraft:pufferfish", rollAt(Habitat.WARM_OCEAN, pufferStart, total));
+    }
+
+    @Test
+    void newCollectionFishUseTheirOwnHabitatsAndCannotCookOrStack() {
+        assertCollectionFish("reeled:abyssal_lanternfish", Rarity.LEGENDARY, Habitat.DEEP_OCEAN);
+        assertCollectionFish("reeled:stormfin", Rarity.LEGENDARY, Habitat.OCEAN);
+        assertCollectionFish("reeled:worldroot_koi", Rarity.WONDROUS, Habitat.LUSH_CAVE);
+
+        int stormfinStart = Rarity.RARE.catchWeight() + Rarity.COMMON.catchWeight();
+        assertEquals("reeled:stormfin", rollAt(Habitat.OCEAN, stormfinStart,
+                stormfinStart + Rarity.LEGENDARY.catchWeight()));
+    }
+
+    private static void assertCollectionFish(String id, Rarity rarity, Habitat habitat) {
+        var species = FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals(id)).findFirst().orElseThrow();
+        assertEquals(rarity, species.rarity());
+        assertEquals(1, rarity.maxStackSize());
+        assertEquals(Set.of(habitat), species.habitats());
+        assertEquals(Bait.WORM, species.bait());
+        assertNull(species.foodOverride());
+        assertFalse(species.canCook());
     }
 
     @Test

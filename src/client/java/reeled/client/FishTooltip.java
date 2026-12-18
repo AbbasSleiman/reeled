@@ -40,7 +40,7 @@ public final class FishTooltip implements TooltipComponent {
 
     private final List<TooltipComponent> lines;
     private final int accent;
-    private final boolean epic;
+    private final Rarity rarity;
     private final boolean customCorners;
 
     public record Data(FishSpecies species, List<Measurements> measurements, FoodComponent food) implements TooltipData {}
@@ -52,12 +52,12 @@ public final class FishTooltip implements TooltipComponent {
     private FishTooltip(Data data) {
         FishSpecies species = data.species();
         accent = FishRarityColors.color(species.rarity());
-        epic = species.rarity() == Rarity.EPIC;
-        customCorners = epic && MinecraftClient.getInstance().getResourceManager().getResource(EPIC_CORNERS).isPresent();
+        rarity = species.rarity();
+        customCorners = rarity == Rarity.EPIC && MinecraftClient.getInstance().getResourceManager().getResource(EPIC_CORNERS).isPresent();
 
-        Text rarity = Text.translatable("fish.reeled.rarity." + species.rarity().id());
+        Text rarityName = Text.translatable("fish.reeled.rarity." + rarity.id());
         List<Text> details = new ArrayList<>();
-        details.add(Text.translatable("fish.reeled.tooltip.rarity", rarity)
+        details.add(Text.translatable("fish.reeled.tooltip.rarity", rarityName)
                 .styled(style -> style.withColor(accent).withBold(true)));
 
         boolean expanded = Screen.hasShiftDown();
@@ -96,11 +96,14 @@ public final class FishTooltip implements TooltipComponent {
         }
     }
 
-    private static void addSpeciesDetails(List<Text> lines, FishSpecies species, FoodComponent food, NumberFormat number) {
+    static Text habitatList(FishSpecies species) {
         var habitats = species.habitats().stream().sorted().toList();
-        Text habitatList = Texts.join(habitats, Text.translatable("fish.reeled.habitat.separator"),
+        return Texts.join(habitats, Text.translatable("fish.reeled.habitat.separator"),
                 habitat -> Text.translatable("fish.reeled.habitat." + habitat.name().toLowerCase(Locale.ROOT)));
-        lines.add(detail("habitat", habitatList));
+    }
+
+    private static void addSpeciesDetails(List<Text> lines, FishSpecies species, FoodComponent food, NumberFormat number) {
+        lines.add(detail("habitat", habitatList(species)));
         lines.add(detail("bait", Text.translatable("item.reeled." + species.bait().name().toLowerCase(Locale.ROOT))));
         if (food == null) {
             lines.add(Text.translatable("fish.reeled.tooltip.collection").formatted(Formatting.GRAY));
@@ -155,27 +158,38 @@ public final class FishTooltip implements TooltipComponent {
         }
     }
 
-    /** Uses the same hover bounds and depth as vanilla. Only the Epic frame has a moving highlight. */
+    /** Uses the same hover bounds and depth as vanilla. Higher tiers have distinct frame animations. */
     public void drawBackground(DrawContext context, int x, int y, int width, int height, int z) {
         int left = x - PANEL_PADDING;
         int top = y - PANEL_PADDING;
         int right = x + width + PANEL_PADDING;
         int bottom = y + height + PANEL_PADDING;
+
         int rim = 0xD0000000 | accent;
         int lowerRim = 0x78000000 | accent;
 
-        if (epic) {
-            context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z, 0xFA2B1842, 0xFA110D22);
-        } else {
-            context.fill(left + 1, top + 1, right - 1, bottom - 1, z, PANEL_BACKGROUND);
+        switch (rarity) {
+            case EPIC -> context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z, 0xFA2B1842, 0xFA110D22);
+            case LEGENDARY -> context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z,
+                    0xFA382918, 0xFA19120E);
+            case WONDROUS -> context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z,
+                    0xFA471729, 0xFA1C0B16);
+            default -> context.fill(left + 1, top + 1, right - 1, bottom - 1, z, PANEL_BACKGROUND);
         }
         context.fill(left, top, right, top + 1, z, rim);
         context.fill(left, bottom - 1, right, bottom, z, lowerRim);
         context.fillGradient(left, top + 1, left + 1, bottom - 1, z, rim, lowerRim);
         context.fillGradient(right - 1, top + 1, right, bottom - 1, z, rim, lowerRim);
 
-        if (epic) {
+        if (rarity == Rarity.EPIC) {
             drawEpicAccents(context, left, top, right, bottom, z);
+        } else if (RarityGlints.animated(rarity)) {
+            if (rarity == Rarity.WONDROUS) {
+                int inner = 0x55000000 | accent;
+                context.fill(left + 2, top + 1, right - 2, top + 2, z, inner);
+                context.fill(left + 2, bottom - 2, right - 2, bottom - 1, z, inner);
+            }
+            RarityGlints.draw(context, left, top, right - left, bottom - top, z, rarity);
         }
     }
 

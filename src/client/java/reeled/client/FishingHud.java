@@ -10,6 +10,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import reeled.fishing.FishingPackets;
 import reeled.fishing.FishingPackets.Phase;
@@ -53,6 +54,9 @@ final class FishingHud {
         if (view == null || view.bobberId() != snapshot.bobberId() || fightWorld != client.world) {
             clear();
             clockTick = snapshot.elapsedTicks();
+            animationTicks = 0;
+            previousStamina = stamina = snapshot.stamina();
+            previousTension = tension = snapshot.tension();
         } else if (snapshot.phase() != view.phase()) {
             recoverySurge = view.phase() == Phase.LANDING && snapshot.phase() == Phase.SURGE;
             clockTick = snapshot.elapsedTicks();
@@ -91,6 +95,11 @@ final class FishingHud {
         }
         if (!client.isPaused()) {
             clockTick++;
+            animationTicks++;
+            previousStamina = stamina;
+            previousTension = tension;
+            stamina = view.stamina();
+            tension = view.tension();
             if (view.phase().isStruggle() && view.pullStrength() > 0.0f) {
                 applyFishPull(client.player, view.pullStrength());
             }
@@ -149,76 +158,134 @@ final class FishingHud {
             return;
         }
 
-        int width = Math.min(176, context.getScaledWindowWidth() - 16);
-        int x = (context.getScaledWindowWidth() - width) / 2;
-        int y = context.getScaledWindowHeight() - 88;
-        int panelHeight = view.phase().isStruggle() ? 52 : 43;
-        context.fill(x - 5, y - 5, x + width + 5, y + panelHeight, 0xE81B2528);
+        int height = context.getScaledWindowHeight();
+        float scale = Math.min(1f, Math.min((height - 8) / 192f, context.getScaledWindowWidth() / 360f));
+        var matrices = context.getMatrices();
+        matrices.push();
+        matrices.translate(8, Math.round((height - 192 * scale) / 2), 0);
+        matrices.scale(scale, scale, 1);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        art(context, 0, 0, 0, 0, 84, 192);
+        float time = animationTicks + tickDelta;
+        drawFish(context, time);
         if (view.phase() == Phase.LANDING) {
-            drawLanding(context, client, x, y, width, clockTick + tickDelta);
+            drawLanding(context, client, clockTick + tickDelta);
         } else {
-            drawStruggle(context, client, x, y, width);
+            drawStruggle(context, client, time);
+        }
+        matrices.pop();
+    }
+
+    private static final Identifier HUD = new Identifier("reeled", "textures/gui/fishing_hud.png");
+    private static final int CREAM = 0xFFF1C9;
+    private static final int MINT = 0x8DEEBE;
+    private static final int CORAL = 0xFF9A6A;
+    private int animationTicks;
+    private float previousStamina, previousTension, stamina, tension;
+
+    private static void art(DrawContext ctx, int x, int y, int u, int v, int w, int h) {
+        ctx.drawTexture(HUD, x, y, u, v, w, h, 160, 192);
+    }
+
+    private static void label(DrawContext ctx, Text text, int x, int y, int limit, int color) {
+        var font = MinecraftClient.getInstance().textRenderer;
+        int width = font.getWidth(text);
+        float scale = Math.min(1f, (float) limit / Math.max(1, width));
+        var m = ctx.getMatrices();
+        m.push();
+        m.translate(x, y, 0);
+        m.scale(scale, scale, 1);
+        ctx.drawText(font, text, -width / 2, 0, color, false);
+        m.pop();
+    }
+
+    private void drawFish(DrawContext ctx, float time) {
+        float wave = time * 0.15f;
+        int tail = Math.round(1 + (float) Math.sin(time * (view.phase() == Phase.SURGE ? 0.65 : 0.32)));
+        var m = ctx.getMatrices();
+        m.push();
+        m.translate(Math.sin(wave * 0.6) * 2, Math.sin(wave) * 1.3, 0);
+        art(ctx, 32, 9, 88 + tail * 23, 153, 20, 10);
+        m.pop();
+        for (int i = 0; i < 3; i++) {
+            int x = 22 + i * 16 + (int) (3 * Math.sin(wave + i));
+            ctx.fill(x, 20, x + 5, 21, 0xff62b3a1);
         }
     }
 
-    private void drawStruggle(DrawContext context, MinecraftClient client, int x, int y, int width) {
+    private void drawStruggle(DrawContext ctx, MinecraftClient client, float time) {
+        boolean high = view.tension() >= HIGH_TENSION;
+        boolean warning = view.phase() == Phase.WARNING;
+        boolean surge = view.phase() == Phase.SURGE;
+        float fraction = time - animationTicks;
+        meter(ctx, 24, "stamina", view.stamina(), previousStamina + fraction * (stamina - previousStamina),
+                88, MINT, time);
+        meter(ctx, 60, "tension", view.tension(), previousTension + fraction * (tension - previousTension),
+                high ? 128 : 108, high ? CORAL : 0xFFCA69, time);
+        // The notch marks the high-tension threshold. Warnings use the live value, independent of interpolation.
+        ctx.fill(48, 64, 53, 66, 0xFFFF9A6A);
+        ctx.fill(67, 64, 72, 66, 0xFFFF9A6A);
+        if (high || warning || surge) {
+            art(ctx, 38, 59 + Math.round((float) Math.sin(time * 0.25)), 103, 177, 8, 8);
+        }
         Text hint = switch (view.phase()) {
             case WARNING -> Text.translatable("fishing.reeled.warning");
             case SURGE -> Text.translatable(recoverySurge ? "fishing.reeled.recovery" : "fishing.reeled.surge");
-            default -> view.tension() >= HIGH_TENSION
-                    ? Text.translatable("fishing.reeled.relax")
+            default -> high ? Text.translatable("fishing.reeled.relax")
                     : Text.translatable("fishing.reeled.hold", client.options.attackKey.getBoundKeyLocalizedText());
         };
-        int hintColor = switch (view.phase()) {
-            case WARNING -> 0xFFD792;
-            case SURGE -> 0xFFC3A5;
-            default -> 0xFFFFFF;
-        };
-        context.drawCenteredTextWithShadow(client.textRenderer, hint, x + width / 2, y, hintColor);
-        int tensionColor = view.tension() >= HIGH_TENSION ? 0xFFFF8875 : 0xFFF3B96D;
-        drawMeter(context, client, x, y + 14, width, "fishing.reeled.stamina", view.stamina(), 0xFF7CD8AD);
-        drawMeter(context, client, x, y + 28, width, "fishing.reeled.tension", view.tension(), tensionColor);
-        if (view.pullStrength() > 0.0f) {
+        boolean pull = view.pullStrength() > 0;
+        label(ctx, hint, 42, pull ? 162 : 168, 66, high || surge ? CORAL : warning ? 0xFFCA69 : CREAM);
+        if (pull) {
             boolean braced = client.player.isSneaking();
-            Text brace = braced
-                    ? Text.translatable("fishing.reeled.braced")
+            Text brace = braced ? Text.translatable("fishing.reeled.braced")
                     : Text.translatable("fishing.reeled.brace", client.options.sneakKey.getBoundKeyLocalizedText());
-            context.drawCenteredTextWithShadow(client.textRenderer, brace, x + width / 2, y + 40,
-                    braced ? 0xC9FFDC : 0xE3E9E8);
+            label(ctx, brace, 42, 174, 66, braced ? MINT : 0xB1D9D9);
         }
     }
 
-    private static void drawMeter(DrawContext context, MinecraftClient client, int x, int y, int width,
-                                  String label, int value, int color) {
-        int labelWidth = client.textRenderer.getWidth(Text.translatable(label, FishingPackets.METER_MAX));
-        int barX = Math.min(x + labelWidth + 6, x + width - 1);
-        int fill = Math.round((x + width - barX) * (value / (float) FishingPackets.METER_MAX));
-        context.drawTextWithShadow(client.textRenderer, Text.translatable(label, value), x, y, 0xFFFFFF);
-        context.fill(barX, y + 1, x + width, y + 8, 0xFF324548);
-        context.fill(barX, y + 1, barX + fill, y + 8, color);
+    private static void meter(DrawContext ctx, int center, String key, int value, float amount,
+                              int u, int color, float time) {
+        label(ctx, Text.translatable("fishing.reeled." + key), center, 27, 32, color);
+        art(ctx, center - 12, 36, 88, 0, 24, 108);
+        int height = Math.round(100 * amount / FishingPackets.METER_MAX);
+        int top = 140 - height;
+        for (int y = top; y < 140; y += 35) {
+            art(ctx, center - 8, y, u, y == top ? 112 : 113, 16, Math.min(35, 140 - y));
+        }
+        for (int y = 50; y < 140; y += 10) {
+            ctx.fill(center - 8, y, center - 5, y + 1, 0x990F3036);
+            ctx.fill(center + 5, y, center + 8, y + 1, 0x990F3036);
+        }
+        for (int i = 0; i < 3; i++) {
+            int y = 138 - (int) ((time * 0.55f + 33 * i) % 100);
+            if (y <= top + 1) continue;
+            int x = center - 3 + i * 3 + Math.round((float) Math.sin(time * 0.1 + i));
+            ctx.fill(x, y, x + 1, y + 2, 0x77FFF9DE);
+        }
+        label(ctx, Text.literal(value + "%"), center, 146, 32, CREAM);
     }
 
-    private void drawLanding(DrawContext context, MinecraftClient client, int x, int y, int width, float shownTick) {
+    private void drawLanding(DrawContext ctx, MinecraftClient client, float shownTick) {
         float phaseTick = Math.max(0, shownTick - view.phaseStartTick());
-        float pixelsPerUnit = (float) width / TimingBar.SWEEP_TICKS;
-        int targetLeft = x + Math.round(view.targetStart() * pixelsPerUnit);
-        int targetRight = x + Math.round((view.targetStart() + TimingBar.TARGET_WIDTH) * pixelsPerUnit);
-        int marker = x + Math.round(TimingBar.position(phaseTick) * pixelsPerUnit);
-
-        Text hint = attackWasHeld
-                ? Text.translatable("fishing.reeled.release_to_land")
+        float step = 100f / TimingBar.SWEEP_TICKS;
+        int bottom = 140 - Math.round(view.targetStart() * step);
+        int top = 140 - Math.round((view.targetStart() + TimingBar.TARGET_WIDTH) * step);
+        float marker = 140 - TimingBar.position(phaseTick) * step;
+        label(ctx, Text.translatable("fishing.reeled.landing"), 42, 27, 66, MINT);
+        art(ctx, 22, 36, 114, 0, 40, 108);
+        ctx.fill(26, top, 58, bottom, 0xFFD6FFE0);
+        ctx.fill(27, top + 1, 57, bottom - 1, 0xFF27856F);
+        art(ctx, 17, (top + bottom) / 2 - 3, 88, 177, 7, 7);
+        art(ctx, 60, (top + bottom) / 2 - 3, 88, 177, 7, 7);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(0, marker, 0);
+        art(ctx, 22, -2, 88, 168, 40, 4);
+        ctx.getMatrices().pop();
+        label(ctx, Text.translatable("fishing.reeled.target"), 42, 146, 68, MINT);
+        Text hint = attackWasHeld ? Text.translatable("fishing.reeled.release_to_land")
                 : Text.translatable("fishing.reeled.click", client.options.attackKey.getBoundKeyLocalizedText());
-        context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.translatable("fishing.reeled.landing"), x + width / 2, y, 0xC9FFDC);
-
-        // Outline the target and marker so the intersection stays readable without relying on color alone.
-        context.fill(x, y + 13, x + width, y + 27, 0xFF324548);
-        context.fill(targetLeft, y + 13, targetRight, y + 27, 0xFFC9FFDC);
-        context.fill(targetLeft + 1, y + 14, targetRight - 1, y + 26, 0xFF4C916D);
-        context.fill(marker - 2, y + 10, marker + 2, y + 30, 0xFF11191B);
-        context.fill(marker - 1, y + 10, marker + 1, y + 30, 0xFFFFF3D4);
-        context.drawCenteredTextWithShadow(client.textRenderer, hint, x + width / 2, y + 32, 0xFFFFFF);
-
+        label(ctx, hint, 42, 168, 66, CREAM);
         drawnTick = shownTick;
         drawnLanding = view.phaseStartTick();
     }

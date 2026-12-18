@@ -24,14 +24,17 @@ public final class ReeledItems {
     private static final Map<Item, FishSpecies> FISH_SPECIES = new HashMap<>();
     private static final Map<Item, Item> COOKED_FORMS = new HashMap<>();
     private static Item worm;
+    private static Item journal;
 
     private ReeledItems() {}
 
     public static void register() {
         worm = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "worm"), new Item(new Item.Settings()));
+        journal = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "fish_journal"), new FishJournalItem(new Item.Settings().maxCount(1)));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> entries.add(worm));
         List<Item> tabItems = new ArrayList<>();
         tabItems.add(worm);
+        tabItems.add(journal);
         for (FishSpecies species : FishCatalog.SPECIES) {
             Identifier itemId = new Identifier(species.id());
             Item raw;
@@ -67,6 +70,8 @@ public final class ReeledItems {
     public static Item worm() {
         return worm;
     }
+
+    public static Item journal() { return journal; }
 
     /** Returns the catalog entry for both raw and cooked fish. */
     public static FishSpecies speciesOf(Item item) {

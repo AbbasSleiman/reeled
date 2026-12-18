@@ -46,7 +46,13 @@ public final class FishCatalog {
             new FishSpecies("minecraft:tropical_fish", Rarity.UNCOMMON, Set.of(Habitat.WARM_OCEAN),
                     Bait.WORM, 5, 25, 8, 250, null),
             new FishSpecies("minecraft:pufferfish", Rarity.RARE, Set.of(Habitat.WARM_OCEAN),
-                    Bait.WORM, 10, 45, 75, 2400, null)
+                    Bait.WORM, 10, 45, 75, 2400, null),
+            new FishSpecies("reeled:abyssal_lanternfish", Rarity.LEGENDARY, Set.of(Habitat.DEEP_OCEAN),
+                    Bait.WORM, 30, 85, 500, 6500, null),
+            new FishSpecies("reeled:stormfin", Rarity.LEGENDARY, Set.of(Habitat.OCEAN),
+                    Bait.WORM, 65, 160, 2500, 18000, null),
+            new FishSpecies("reeled:worldroot_koi", Rarity.WONDROUS, Set.of(Habitat.LUSH_CAVE),
+                    Bait.WORM, 75, 180, 4000, 28000, null)
     );
 
     private FishCatalog() {}
