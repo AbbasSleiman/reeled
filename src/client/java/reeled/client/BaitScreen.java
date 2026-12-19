@@ -19,7 +19,7 @@ final class BaitScreen extends HandledScreen<RodBaitMenu> {
         super.render(context, mouseX, mouseY, delta);
         drawMouseoverTooltip(context, mouseX, mouseY);
         if (focusedSlot != null && focusedSlot.id == 0 && !focusedSlot.hasStack()) {
-            context.drawTooltip(textRenderer, Text.translatable("item.reeled.worm"), mouseX, mouseY);
+            context.drawTooltip(textRenderer, Text.translatable("screen.reeled.bait_slot"), mouseX, mouseY);
         }
     }
 

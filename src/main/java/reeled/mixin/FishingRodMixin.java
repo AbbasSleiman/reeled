@@ -19,6 +19,7 @@ import reeled.fishing.FishingSounds;
 import reeled.fishing.RodCast;
 import reeled.fishing.RodType;
 import reeled.item.ReeledRodItem;
+import reeled.item.ReeledItems;
 import reeled.rod.RodBait;
 
 /** Captures the exact rod and hand that spawned a vanilla bobber on the server. */
@@ -33,7 +34,7 @@ abstract class FishingRodMixin {
         // The bobber is already assigned to the player here, before its tracked data is sent.
         if (player.fishHook instanceof RodCast cast && ReeledRodItem.isSupported(stack)) {
             cast.reeled$setRod(rod, hand);
-            cast.reeled$setBait(!RodBait.read(stack).isEmpty());
+            cast.reeled$setBait(ReeledItems.baitType(RodBait.read(stack)));
         }
     }
 

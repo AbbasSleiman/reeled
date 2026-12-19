@@ -28,6 +28,12 @@ The following choices define the initial build. Keep them aligned with the worki
 
 Use documentation and examples for the exact selected versions. Verify unfamiliar Minecraft and loader APIs against official documentation or the project's resolved dependencies. Avoid mixing APIs, mappings, or resource formats from different versions or loaders.
 
+## Mod versioning
+
+- Bump `mod_version` in `gradle.properties` once per completed mod update, including gameplay, assets, bug fixes, and runtime compatibility changes. Group related edits under one bump. Documentation-only and agent-instruction changes do not need a bump.
+- Use a patch bump for fixes and a minor bump for new features. Keep the `-dev` suffix during development. Use a major bump when deliberately starting a new major release.
+- Gradle uses `mod_version` for the JAR filename and Fabric metadata. Verify the new version in the built JAR and report it in the handoff. Keep any version-specific build instructions accurate.
+
 ## Confirmed product decisions
 
 - Target a public mod release.
@@ -38,7 +44,7 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - Progress entirely through catches and crafting materials, with better rods, bait, and crafted upgrades. No quests or fishing experience levels. A dedicated fishing tool block is planned, with its function undecided.
 - Each player has a personal collection journal. The book lists each species once, in rarity order from Common to Wondrous. Breeding and tanks are future expansion ideas, outside the first milestone.
 - Initial catch conditions use biome/water habitat and bait. Specialty rods improve weighted selection within eligible catches in their matching waters. Iron rods reduce fish stamina.
-- Only bait loaded into the rod can hook a fish. A successful landing spends one Worm. Failure loses the fish and uses ordinary rod durability.
+- Only bait loaded into the rod can hook a fish. A successful landing spends one loaded bait. Natural baits are gathered with bug nets and adjust rarity weights within the eligible habitat pool. Failure loses the fish and uses ordinary rod durability.
 - The user supplies custom sounds, animations, and textures. Provide asset requirements and art direction when needed, and references when requested.
 - First playable target: 10 species, three rod tiers, a few baits, one fishing workbench, a personal journal, and a new fishing mechanic. Prove the mechanic with placeholders first; plan the interaction with the user when implementation starts.
 - Fish initially exist as caught items with custom visuals; swimming world entities are outside the initial scope.

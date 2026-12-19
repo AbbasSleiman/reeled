@@ -29,6 +29,10 @@ final class ReelFight {
 
     enum Outcome { ONGOING, CAUGHT, LINE_SNAPPED, ESCAPED }
 
+    static int baitCost(Outcome outcome) {
+        return outcome == Outcome.CAUGHT ? 1 : 0;
+    }
+
     private final RandomGenerator random;
     private final float pullStrength;
     private final int startingStamina;

@@ -12,7 +12,7 @@ public final class RodBait {
     private RodBait() {}
 
     public static boolean accepts(ItemStack stack) {
-        return !stack.isEmpty() && stack.isOf(ReeledItems.worm());
+        return !stack.isEmpty() && ReeledItems.baitType(stack) != null;
     }
 
     public static ItemStack read(ItemStack rod) {

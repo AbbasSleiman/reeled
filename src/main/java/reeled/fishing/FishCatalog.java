@@ -67,16 +67,16 @@ public final class FishCatalog {
                                                RandomGenerator random) {
         boolean matchingHabitat = rod.hasHabitatBonus(habitat, jungle);
         List<FishSpecies> eligible = SPECIES.stream()
-                .filter(species -> species.bait() == bait && species.habitats().contains(habitat))
+                .filter(species -> bait.satisfies(species.bait()) && species.habitats().contains(habitat))
                 .toList();
-        int totalWeight = eligible.stream().mapToInt(species -> rod.catchWeight(species.rarity(), matchingHabitat)).sum();
+        int totalWeight = eligible.stream().mapToInt(species -> rod.catchWeight(species.rarity(), matchingHabitat) * bait.weightMultiplier(species.rarity())).sum();
         if (totalWeight <= 0) {
             return Optional.empty();
         }
 
         int roll = random.nextInt(totalWeight);
         for (FishSpecies species : eligible) {
-            roll -= rod.catchWeight(species.rarity(), matchingHabitat);
+            roll -= rod.catchWeight(species.rarity(), matchingHabitat) * bait.weightMultiplier(species.rarity());
             if (roll < 0) {
                 return Optional.of(species);
             }

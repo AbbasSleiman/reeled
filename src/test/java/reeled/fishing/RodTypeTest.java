@@ -62,7 +62,7 @@ final class RodTypeTest {
 
     private static int expectedWeight(FishSpecies fish, boolean matching) {
         int multiplier = matching ? (fish.rarity() == Rarity.COMMON ? 100 : 115) : 1;
-        return fish.rarity().catchWeight() * multiplier;
+        return fish.rarity().catchWeight() * multiplier * (fish.rarity() == Rarity.COMMON ? 100 : 105);
     }
 
     private static FishSpecies selectAt(RodType rod, Habitat habitat, int roll, int total) {

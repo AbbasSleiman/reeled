@@ -6,7 +6,7 @@ Read [AGENTS.md](AGENTS.md) for the agreed feature direction and coding principl
 
 ## Fishing rods
 
-The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to load Worms before casting. The rod icon shows its loaded Worm count. Bait goes in the rod and is spent on a successful landing.
+The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to load bait before casting. The rod icon shows the loaded bait and count. Bait goes in the rod and is spent on a successful landing.
 
 | Rod | Recipe | Effect |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Each specialty rod adds 15% to the selection weight of eligible Uncommon-or-rare
 
 ## Try the fishing prototype
 
-1. Load Worms into the fishing rod before casting. Get worms and fish samples from the **Reeled** creative tab, or get bait with `/give @s reeled:worm 16`. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after about two to four seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
+1. Load bait into the fishing rod before casting. In Survival, left-click dirt, grass, mud, or lily pads with a bug net to scoop bait. The Wooden Bug Net takes 0.5 seconds and the Iron Bug Net takes 0.35 seconds. A bar above the hotbar tracks the scoop. Pick up bait where it drops from the target block. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after about two to four seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
 2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. Fish longer than **0.80 m** can pull you toward the bobber during the struggle. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. Plant your feet while reeling. Moving stops the fish from tiring and makes tension climb faster. The line snaps if tension fills.
 3. When the fish runs out of stamina, stand still, release the button, and click once while the moving line is inside the highlighted target. A missed or expired landing lets the fish make one more surge and recover a little stamina. Tire it out again for a final chance.
 
@@ -81,7 +81,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.1.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.2.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 

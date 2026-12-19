@@ -56,7 +56,42 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
     }
 
     public enum Bait {
-        WORM
+        WORM("worm", 5), CRICKET("cricket", 10), GRUB("grub", 8),
+        LEECH("leech", 12), FIREFLY("firefly", 18);
+
+        private final String id;
+        private final int bonus;
+
+        Bait(String id, int bonus) {
+            this.id = id;
+            this.bonus = bonus;
+        }
+
+        private static final Bait[] TYPES = values();
+
+        public static Bait byId(String id) {
+            for (Bait bait : TYPES) {
+                if (bait.id.equals(id)) return bait;
+            }
+            return null;
+        }
+
+        public String id() {
+            return id;
+        }
+
+        // Existing species require ordinary water bait. Future special requirements can match explicitly here.
+        boolean satisfies(Bait required) {
+            return required == WORM || this == required;
+        }
+
+        public int rarityBonusPercent() {
+            return bonus;
+        }
+
+        int weightMultiplier(Rarity rarity) {
+            return rarity == Rarity.COMMON ? 100 : 100 + bonus;
+        }
     }
 
     public enum FoodEffect {

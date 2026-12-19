@@ -51,16 +51,16 @@ final class FishCatalogTest {
 
     @Test
     void inlandWaterOffersMinnowAndBluegill() {
-        int common = Rarity.COMMON.catchWeight();
+        int common = wormWeight(Rarity.COMMON);
         assertEquals("reeled:minnow", rollAt(Habitat.INLAND, 0, 2 * common));
         assertEquals("reeled:bluegill", rollAt(Habitat.INLAND, common, 2 * common));
     }
 
     @Test
     void lushCavesIncludeGlimmerKoiAsACollectionCatch() {
-        int koiStart = 2 * Rarity.COMMON.catchWeight();
-        int worldrootStart = koiStart + Rarity.EPIC.catchWeight();
-        int total = worldrootStart + Rarity.WONDROUS.catchWeight();
+        int koiStart = 2 * wormWeight(Rarity.COMMON);
+        int worldrootStart = koiStart + wormWeight(Rarity.EPIC);
+        int total = worldrootStart + wormWeight(Rarity.WONDROUS);
         assertEquals("reeled:glimmer_koi", rollAt(Habitat.LUSH_CAVE, koiStart, total));
         assertEquals("reeled:worldroot_koi", rollAt(Habitat.LUSH_CAVE, worldrootStart, total));
         assertTrue(FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals("reeled:glimmer_koi"))
@@ -76,11 +76,11 @@ final class FishCatalogTest {
 
     @Test
     void deepOceanOffersBothVanillaFishAndReeledFish() {
-        int jellyStart = Rarity.RARE.catchWeight();
-        int oarfishStart = jellyStart + Rarity.EPIC.catchWeight();
-        int codStart = oarfishStart + Rarity.RARE.catchWeight();
-        int lanternfishStart = codStart + Rarity.COMMON.catchWeight();
-        int total = lanternfishStart + Rarity.LEGENDARY.catchWeight();
+        int jellyStart = wormWeight(Rarity.RARE);
+        int oarfishStart = jellyStart + wormWeight(Rarity.EPIC);
+        int codStart = oarfishStart + wormWeight(Rarity.RARE);
+        int lanternfishStart = codStart + wormWeight(Rarity.COMMON);
+        int total = lanternfishStart + wormWeight(Rarity.LEGENDARY);
         assertEquals("reeled:abyssal_lanternfish", rollAt(Habitat.DEEP_OCEAN, lanternfishStart, total));
 
         assertEquals("reeled:salmon", rollAt(Habitat.DEEP_OCEAN, jellyStart - 1, total));
@@ -92,10 +92,10 @@ final class FishCatalogTest {
 
     @Test
     void warmOceanOffersTropicalFishAndPufferfish() {
-        int eelStart = Rarity.RARE.catchWeight();
-        int tropicalStart = eelStart + Rarity.UNCOMMON.catchWeight();
-        int pufferStart = tropicalStart + Rarity.UNCOMMON.catchWeight();
-        int total = pufferStart + Rarity.RARE.catchWeight();
+        int eelStart = wormWeight(Rarity.RARE);
+        int tropicalStart = eelStart + wormWeight(Rarity.UNCOMMON);
+        int pufferStart = tropicalStart + wormWeight(Rarity.UNCOMMON);
+        int total = pufferStart + wormWeight(Rarity.RARE);
 
         assertEquals("reeled:eel", rollAt(Habitat.WARM_OCEAN, eelStart, total));
         assertEquals("minecraft:tropical_fish", rollAt(Habitat.WARM_OCEAN, tropicalStart, total));
@@ -108,9 +108,9 @@ final class FishCatalogTest {
         assertCollectionFish("reeled:stormfin", Rarity.LEGENDARY, Habitat.OCEAN);
         assertCollectionFish("reeled:worldroot_koi", Rarity.WONDROUS, Habitat.LUSH_CAVE);
 
-        int stormfinStart = Rarity.RARE.catchWeight() + Rarity.COMMON.catchWeight();
+        int stormfinStart = wormWeight(Rarity.RARE) + wormWeight(Rarity.COMMON);
         assertEquals("reeled:stormfin", rollAt(Habitat.OCEAN, stormfinStart,
-                stormfinStart + Rarity.LEGENDARY.catchWeight()));
+                stormfinStart + wormWeight(Rarity.LEGENDARY)));
     }
 
     private static void assertCollectionFish(String id, Rarity rarity, Habitat habitat) {
@@ -151,6 +151,10 @@ final class FishCatalogTest {
             }
             assertTrue(changed, species.id());
         }
+    }
+
+    private static int wormWeight(Rarity rarity) {
+        return rarity.catchWeight() * (rarity == Rarity.COMMON ? 100 : 105);
     }
 
     private static boolean canBite(String id, Habitat habitat) {

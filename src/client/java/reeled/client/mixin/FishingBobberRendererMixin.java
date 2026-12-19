@@ -14,6 +14,7 @@ import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import reeled.client.BaitClient;
@@ -21,6 +22,7 @@ import reeled.client.BobberMotion;
 import reeled.client.FishingLineRenderer;
 import reeled.client.RodVisuals;
 import reeled.fishing.RodCast;
+import reeled.fishing.FishSpecies.Bait;
 
 /** Gives custom casts their bobber skin, hand attachment, and line while retaining vanilla geometry. */
 @Mixin(FishingBobberEntityRenderer.class)
@@ -56,9 +58,18 @@ abstract class FishingBobberRendererMixin {
     private void reeled$drawBait(FishingBobberEntity bobber, float yaw, float tickDelta,
                                  MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo callback,
                                  @Share("motion") LocalRef<BobberMotion> motion) {
-        if (((RodCast) bobber).reeled$hasBait()) {
-            BaitClient.drawOnHook(bobber, matrices, buffers, light, motion.get());
+        var bait = ((RodCast) bobber).reeled$bait();
+        if (bait != null) {
+            BaitClient.drawOnHook(bobber, matrices, buffers, light, motion.get(), bait);
         }
+    }
+
+    @ModifyArg(method = RENDER, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/entity/FishingBobberEntityRenderer;vertex(Lnet/minecraft/client/render/VertexConsumer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;IFIII)V"),
+            index = 3, require = 4)
+    private int reeled$lightFireflyBobber(int light, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true)
+                                        FishingBobberEntity bobber) {
+        return ((RodCast) bobber).reeled$bait() == Bait.FIREFLY ? 0xF000F0 : light;
     }
 
     // The first buffer in vanilla render draws the camera-facing bobber and hook.

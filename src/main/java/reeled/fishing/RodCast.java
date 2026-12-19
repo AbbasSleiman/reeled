@@ -8,9 +8,9 @@ public interface RodCast {
 
     Hand reeled$rodHand();
 
-    boolean reeled$hasBait();
+    FishSpecies.Bait reeled$bait();
 
-    void reeled$setBait(boolean baited);
+    void reeled$setBait(FishSpecies.Bait bait);
 
     void reeled$startSwimming();
 

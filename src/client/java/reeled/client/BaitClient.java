@@ -18,6 +18,8 @@ import net.minecraft.entity.projectile.FishingBobberEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
+import java.util.EnumMap;
+import reeled.fishing.FishSpecies.Bait;
 import reeled.Reeled;
 import reeled.item.ReeledItems;
 import reeled.item.ReeledRodItem;
@@ -26,14 +28,17 @@ import reeled.rod.RodBaitMenu;
 
 /** Opens the bait menu and draws the rod's bait badge and the Worm hanging on the hook. */
 public final class BaitClient {
-    private static final Identifier WORM_SPRITE = new Identifier(Reeled.MOD_ID, "textures/item/worm.png");
-    private static ItemStack hookWorm;
+    private static final EnumMap<Bait, Identifier> SPRITES = new EnumMap<>(Bait.class);
+    private static final EnumMap<Bait, ItemStack> HOOK_BAIT = new EnumMap<>(Bait.class);
 
     private BaitClient() {}
 
     static void register() {
         HandledScreens.register(RodBaitMenu.TYPE, BaitScreen::new);
-        hookWorm = new ItemStack(ReeledItems.worm());
+        for (Bait bait : Bait.values()) {
+            SPRITES.put(bait, new Identifier(Reeled.MOD_ID, "textures/item/" + bait.id() + ".png"));
+            HOOK_BAIT.put(bait, new ItemStack(ReeledItems.bait(bait)));
+        }
         KeyBinding baitKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.reeled.rod_bait",
                 InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.reeled"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -59,7 +64,7 @@ public final class BaitClient {
         transforms.push();
         // Use the same item overlay pass in containers and the hotbar. Leave the damage bar visible.
         transforms.translate(x + 8, y + (rod.isItemBarVisible() ? 4 : 7), 230);
-        context.drawTexture(WORM_SPRITE, 0, 0, 8, 8, 0f, 0f, 16, 16, 16, 16);
+        context.drawTexture(SPRITES.get(ReeledItems.baitType(bait)), 0, 0, 8, 8, 0f, 0f, 16, 16, 16, 16);
         transforms.translate(8, 3, 1);
         transforms.scale(0.65f, 0.65f, 1f);
         String count = Integer.toString(bait.getCount());
@@ -68,11 +73,12 @@ public final class BaitClient {
     }
 
     public static void drawOnHook(FishingBobberEntity bobber, MatrixStack transforms,
-                                  VertexConsumerProvider buffers, int light, BobberMotion motion) {
+                                  VertexConsumerProvider buffers, int light, BobberMotion motion, Bait bait) {
         MinecraftClient client = MinecraftClient.getInstance();
         transforms.push();
         motion.alignBait(transforms, client);
-        client.getItemRenderer().renderItem(hookWorm, ModelTransformationMode.FIXED, light,
+        client.getItemRenderer().renderItem(HOOK_BAIT.get(bait), ModelTransformationMode.FIXED,
+                bait == Bait.FIREFLY ? 0xF000F0 : light,
                 OverlayTexture.DEFAULT_UV, transforms, buffers, bobber.getWorld(), bobber.getId());
         transforms.pop();
     }

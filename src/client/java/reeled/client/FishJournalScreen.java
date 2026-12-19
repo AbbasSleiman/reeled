@@ -1,6 +1,7 @@
 package reeled.client;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -13,6 +14,8 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 import reeled.fishing.FishCatalog;
 import reeled.fishing.FishSpecies;
+import reeled.fishing.FishSpecies.Bait;
+import reeled.item.ReeledItems;
 import reeled.fishing.FishSpecies.Rarity;
 import reeled.journal.FishJournal;
 
@@ -24,6 +27,8 @@ public final class FishJournalScreen extends Screen {
     private record Leaf(Rarity rarity, List<FishSpecies> fish) {}
     private final List<Leaf> leaves = new ArrayList<>();
     private final Map<String, FishJournal.Record> records;
+    private final Map<Rarity, Integer> speciesCounts = new EnumMap<>(Rarity.class);
+    private boolean baitsTab;
     private int spread;
     private int hover = -1;
     private Text hint;
@@ -34,6 +39,7 @@ public final class FishJournalScreen extends Screen {
         // Rarity order runs from Common to Wondrous. Keep catalog order within each tier.
         for (Rarity rarity : Rarity.values()) {
             var fish = FishCatalog.SPECIES.stream().filter(species -> species.rarity() == rarity).toList();
+            speciesCounts.put(rarity, fish.size());
             for (int i = 0; i < fish.size(); i += 2) {
                 leaves.add(new Leaf(rarity, fish.subList(i, Math.min(i + 2, fish.size()))));
             }
@@ -132,16 +138,39 @@ public final class FishJournalScreen extends Screen {
         label(ctx, Text.translatable("journal.reeled.progress", fish.stream().filter(this::found).count(), fish.size()),
                 81, 149, 110, TEAL);
         int y = 36;
-        for (int i = 0; i < leaves.size(); i++) {
-            Rarity rarity = leaves.get(i).rarity();
-            if (i > 0 && leaves.get(i - 1).rarity() == rarity) continue;
-            boolean focus = link(mx, my, 169, y - 2, 116, 14, 1 + i / 2);
+        int firstLeaf = 0;
+        for (Rarity rarity : Rarity.values()) {
+            int count = speciesCounts.get(rarity);
+            boolean focus = count > 0 && link(mx, my, 169, y - 2, 116, 14, 1 + firstLeaf / 2);
+            firstLeaf += (count + 1) / 2;
             if (focus) ctx.fill(169, y - 2, 285, y + 10, 0xffefc78c);
             ctx.fill(174, y + 2, 180, y + 8, 0xff000000 | FishRarityColors.color(rarity));
             label(ctx, rarityName(rarity), 227, y, 84, focus ? TEAL : INK);
-            label(ctx, Text.literal(String.valueOf(i + 1)), 277, y, 14, INK);
+            label(ctx, Text.literal(String.valueOf(count)), 277, y, 14, INK);
             y += 14;
         }
+    }
+
+    private void baits(DrawContext ctx) {
+        heading(ctx, 81, Text.translatable("journal.reeled.baits"), false);
+        heading(ctx, 227, Text.translatable("journal.reeled.bait_effect"), true);
+        Bait[] entries = Bait.values();
+        for (int i = 0; i < entries.length; i++) {
+            Bait bait = entries[i];
+            int x = i < 3 ? 81 : 227;
+            int y = 39 + (i % 3) * 41;
+            art(ctx, x - 55, y, 0, 50, 24, 24);
+            ctx.drawItem(new ItemStack(ReeledItems.bait(bait)), x - 51, y + 4);
+            label(ctx, ReeledItems.bait(bait).getName(), x + 14, y, 83, TEAL);
+            label(ctx, ReeledItems.baitBonus(bait), x + 14, y + 10, 83, INK);
+            label(ctx, Text.translatable("bait.reeled.eligible_rarities"), x + 14, y + 20, 83, INK);
+        }
+    }
+
+    private void tab(DrawContext ctx, int x, int mx, int my, String key, boolean selected) {
+        boolean hovered = contains(mx, my, x, 190, 54, 14);
+        ctx.fill(x, 190, x + 54, 204, selected ? 0xff155453 : hovered ? 0xffefc78c : 0xffe4ba83);
+        label(ctx, Text.translatable(key), x + 27, 193, 48, selected ? 0xfff1c5 : INK);
     }
 
     private void leaf(DrawContext ctx, int index, int x, int mx, int my) {
@@ -183,7 +212,9 @@ public final class FishJournalScreen extends Screen {
         ctx.getMatrices().translate(x, y, 0);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         ctx.drawTexture(BOOK, 0, 0, 0, 0, 308, 212, 308, 212);
-        if (spread == 0) {
+        if (baitsTab) {
+            baits(ctx);
+        } else if (spread == 0) {
             overview(ctx, mx, my);
         } else {
             leaf(ctx, spread * 2 - 2, 81, mx, my);
@@ -193,10 +224,12 @@ public final class FishJournalScreen extends Screen {
             boolean home = link(mx, my, 111, 169, 23, 16, 0);
             art(ctx, 111, 169, home ? 134 : 108, 50, 23, 16);
         }
-        if (spread < last()) {
+        if (!baitsTab && spread < last()) {
             boolean next = link(mx, my, 262, 169, 24, 16, spread + 1);
             art(ctx, 262, 169, 80, next ? 70 : 50, 24, 16);
         }
+        tab(ctx, 26, mx, my, "journal.reeled.fish_tab", !baitsTab);
+        tab(ctx, 83, mx, my, "journal.reeled.baits", baitsTab);
         ctx.getMatrices().pop();
         if (hint != null) {
             ctx.drawOrderedTooltip(textRenderer, textRenderer.wrapLines(hint, 180), mouseX, mouseY);
@@ -209,7 +242,14 @@ public final class FishJournalScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
-        if (button == 0 && hover >= 0) {
+        int mx = (int) x - (width - 308) / 2;
+        int my = (int) y - (height - 212) / 2;
+        if (button == 0 && (contains(mx, my, 26, 190, 54, 14) || contains(mx, my, 83, 190, 54, 14))) {
+            baitsTab = mx >= 83;
+            hover = -1;
+            return true;
+        }
+        if (button == 0 && !baitsTab && hover >= 0) {
             turn(hover);
             return true;
         }
@@ -217,6 +257,17 @@ public final class FishJournalScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        if (key == GLFW.GLFW_KEY_B) {
+            baitsTab = !baitsTab;
+            hover = -1;
+            return true;
+        }
+        if (baitsTab && key != GLFW.GLFW_KEY_HOME) {
+            return super.keyPressed(key, scan, modifiers);
+        }
+        if (key == GLFW.GLFW_KEY_HOME) {
+            baitsTab = false;
+        }
         switch (key) {
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_PAGE_UP -> turn(spread - 1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_PAGE_DOWN -> turn(spread + 1);

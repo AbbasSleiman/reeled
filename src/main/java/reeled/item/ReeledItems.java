@@ -2,10 +2,12 @@ package reeled.item;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.client.item.TooltipContext;
 import net.minecraft.item.FoodComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
@@ -15,26 +17,44 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Formatting;
+import net.minecraft.world.World;
 import reeled.Reeled;
 import reeled.fishing.FishCatalog;
 import reeled.fishing.FishSpecies;
+import reeled.fishing.FishSpecies.Bait;
 import reeled.fishing.RodType;
 
 /** Registers fish and keeps their raw and cooked forms linked to the same species. */
 public final class ReeledItems {
     private static final Map<Item, FishSpecies> FISH_SPECIES = new HashMap<>();
     private static final Map<Item, Item> COOKED_FORMS = new HashMap<>();
-    private static Item worm;
+    private static final Map<Bait, Item> BAITS = new EnumMap<>(Bait.class);
     private static Item journal;
 
     private ReeledItems() {}
 
     public static void register() {
-        worm = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "worm"), new Item(new Item.Settings()));
         journal = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "fish_journal"), new FishJournalItem(new Item.Settings().maxCount(1)));
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> entries.add(worm));
         List<Item> tabItems = new ArrayList<>();
-        tabItems.add(worm);
+        for (Bait bait : Bait.values()) {
+            Item item = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, bait.id()), new Item(new Item.Settings()) {
+                @Override
+                public void appendTooltip(ItemStack stack, World world, List<Text> tooltip, TooltipContext context) {
+                    tooltip.add(baitBonus(bait).copy().formatted(Formatting.GREEN));
+                    tooltip.add(Text.translatable("bait.reeled.eligible_rarities").formatted(Formatting.GRAY));
+                }
+
+                @Override
+                public boolean hasGlint(ItemStack stack) {
+                    return bait == Bait.FIREFLY || super.hasGlint(stack);
+                }
+            });
+            BAITS.put(bait, item);
+            tabItems.add(item);
+        }
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> BAITS.values().forEach(entries::add));
+        BugNets.register(tabItems);
         tabItems.add(journal);
         tabItems.add(Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "iron_stick"),
                 new Item(new Item.Settings())));
@@ -77,7 +97,24 @@ public final class ReeledItems {
     }
 
     public static Item worm() {
-        return worm;
+        return bait(Bait.WORM);
+    }
+
+    public static Text baitBonus(Bait bait) {
+        return Text.translatable("bait.reeled.catch_weight", bait.rarityBonusPercent());
+    }
+
+    public static Item bait(Bait type) {
+        return BAITS.get(type);
+    }
+
+    public static Bait baitType(ItemStack stack) {
+        for (var entry : BAITS.entrySet()) {
+            if (stack.isOf(entry.getValue())) {
+                return entry.getKey();
+            }
+        }
+        return null;
     }
 
     public static Item journal() { return journal; }

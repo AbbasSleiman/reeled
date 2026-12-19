@@ -104,7 +104,7 @@ public final class FishTooltip implements TooltipComponent {
 
     private static void addSpeciesDetails(List<Text> lines, FishSpecies species, FoodComponent food, NumberFormat number) {
         lines.add(detail("habitat", habitatList(species)));
-        lines.add(detail("bait", Text.translatable("item.reeled." + species.bait().name().toLowerCase(Locale.ROOT))));
+        lines.add(detail("bait", Text.translatable("fish.reeled.bait.natural")));
         if (food == null) {
             lines.add(Text.translatable("fish.reeled.tooltip.collection").formatted(Formatting.GRAY));
             return;

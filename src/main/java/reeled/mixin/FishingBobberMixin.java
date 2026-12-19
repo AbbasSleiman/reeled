@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import reeled.fishing.FishingSessions;
+import reeled.fishing.FishSpecies.Bait;
 import reeled.fishing.RodCast;
 import reeled.fishing.RodType;
 import reeled.item.ReeledRodItem;
@@ -33,8 +34,8 @@ abstract class FishingBobberMixin implements RodCast {
             DataTracker.registerData(FishingBobberEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
     @Unique
-    private static final TrackedData<Boolean> REELED_BAITED =
-            DataTracker.registerData(FishingBobberEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<String> REELED_BAITED =
+            DataTracker.registerData(FishingBobberEntity.class, TrackedDataHandlerRegistry.STRING);
 
     @Unique
     private static final TrackedData<Long> REELED_BITE_DIP_TICK =
@@ -56,7 +57,7 @@ abstract class FishingBobberMixin implements RodCast {
         var tracker = ((FishingBobberEntity) (Object) this).getDataTracker();
         tracker.startTracking(REELED_ROD, RodType.BASIC.id());
         tracker.startTracking(REELED_ROD_OFF_HAND, false);
-        tracker.startTracking(REELED_BAITED, false);
+        tracker.startTracking(REELED_BAITED, "");
         tracker.startTracking(REELED_BITE_DIP_TICK, -1L);
         tracker.startTracking(REELED_SWIMMING, false);
     }
@@ -80,13 +81,14 @@ abstract class FishingBobberMixin implements RodCast {
     }
 
     @Override
-    public boolean reeled$hasBait() {
-        return ((FishingBobberEntity) (Object) this).getDataTracker().get(REELED_BAITED);
+    public Bait reeled$bait() {
+        String id = ((FishingBobberEntity) (Object) this).getDataTracker().get(REELED_BAITED);
+        return Bait.byId(id);
     }
 
     @Override
-    public void reeled$setBait(boolean baited) {
-        ((FishingBobberEntity) (Object) this).getDataTracker().set(REELED_BAITED, baited);
+    public void reeled$setBait(Bait bait) {
+        ((FishingBobberEntity) (Object) this).getDataTracker().set(REELED_BAITED, bait == null ? "" : bait.id());
     }
 
     @Override

@@ -269,7 +269,8 @@ public final class FishingSessions {
             showResult(cast, "client_required");
             return false;
         }
-        if (RodBait.read(cast.rod).isEmpty()) {
+        Bait bait = ReeledItems.baitType(RodBait.read(cast.rod));
+        if (bait == null) {
             showResult(cast, "worm_required");
             return false;
         }
@@ -277,7 +278,7 @@ public final class FishingSessions {
         RegistryEntry<Biome> biome = cast.player.getServerWorld().getBiome(cast.bobber.getBlockPos());
         Random random = new Random(cast.player.getRandom().nextLong());
         RodType rod = ReeledRodItem.typeOf(cast.rod);
-        var selected = FishCatalog.select(habitatAt(biome), Bait.WORM, rod, biome.isIn(BiomeTags.IS_JUNGLE), random);
+        var selected = FishCatalog.select(habitatAt(biome), bait, rod, biome.isIn(BiomeTags.IS_JUNGLE), random);
         if (selected.isEmpty()) {
             showResult(cast, "no_fish");
             return false;
@@ -290,7 +291,7 @@ public final class FishingSessions {
         cast.hookedFish = ReeledItems.createCatch(species, measurements);
         cast.swim.hook(measurements.lengthCm(), pullStrength);
         RodCast visual = (RodCast) cast.bobber;
-        visual.reeled$setBait(true);
+        visual.reeled$setBait(bait);
         visual.reeled$markBiteDip();
         cast.fight = new ReelFight(random, pullStrength, species.rarity(), rod);
         cast.grip = new FishingGrip(cast.player.getX(), cast.player.getY(), cast.player.getZ(), pullStrength);
@@ -362,10 +363,11 @@ public final class FishingSessions {
     }
 
     private static void finishFight(Cast cast, ReelFight.Outcome outcome) {
-        if (outcome == ReelFight.Outcome.CAUGHT) {
+        int baitCost = ReelFight.baitCost(outcome);
+        if (baitCost > 0) {
             ItemStack bait = RodBait.read(cast.rod);
             if (!bait.isEmpty()) {
-                bait.decrement(1);
+                bait.decrement(baitCost);
                 RodBait.write(cast.rod, bait);
                 cast.player.getInventory().markDirty();
             }
