@@ -22,10 +22,11 @@ public final class ReeledClient implements ClientModInitializer {
                     new FishJournal.Record(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
             client.execute(() -> client.setScreen(new FishJournalScreen(records)));
         });
+        RodVisuals.register();
+        BaitClient.register();
+        new FishLandingRenderer().register();
         FishTooltip.register();
         FishSlotFrame.register();
-        FishingRodRenderer.register();
-        FishingLineRenderPass.register();
         new FishingHud().register();
         Reeled.LOGGER.info("Reeled client initialized.");
     }

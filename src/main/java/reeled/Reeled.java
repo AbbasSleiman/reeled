@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import reeled.fishing.FishingSessions;
 import reeled.fishing.FishingSounds;
 import reeled.item.ReeledItems;
+import reeled.rod.RodBaitMenu;
 
 /** Initializes shared mod code on both the client and the dedicated server. */
 public final class Reeled implements ModInitializer {
@@ -15,6 +16,7 @@ public final class Reeled implements ModInitializer {
     @Override
     public void onInitialize() {
         ReeledItems.register();
+        RodBaitMenu.register();
         FishingSounds.register();
         FishingSessions.register();
         LOGGER.info("Reeled initialized.");

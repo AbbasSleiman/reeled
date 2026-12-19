@@ -9,21 +9,25 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.projectile.FishingBobberEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.BiomeTags;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeKeys;
 import reeled.fishing.FishSpecies.Bait;
 import reeled.fishing.FishSpecies.Habitat;
 import reeled.item.ReeledItems;
+import reeled.item.ReeledRodItem;
+import reeled.rod.RodBait;
 
 /** Owns active casts and applies input, cleanup, and catches on the server thread. */
 public final class FishingSessions {
@@ -86,7 +90,51 @@ public final class FishingSessions {
             return false;
         }
         cast.wetThisTick = true;
+        if (cast.swim == null) {
+            cast.swimOrigin = bobber.getPos();
+            cast.swim = new FishSwim(bobber.getId());
+            ((RodCast) bobber).reeled$startSwimming();
+        }
         return true;
+    }
+
+    /** Supplies horizontal movement to the vanilla move call while preserving its vertical buoyancy. */
+    public static Vec3d swimInWater(FishingBobberEntity bobber, Vec3d velocity) {
+        Cast cast = findCast(bobber);
+        if (cast == null || cast.swim == null) {
+            return velocity;
+        }
+        if (!cast.wetThisTick) {
+            return new Vec3d(0, velocity.y, 0);
+        }
+
+        Vec3d position = bobber.getPos();
+        boolean surge = cast.fight != null && cast.fight.phase() == FishingPackets.Phase.SURGE;
+        boolean reeling = cast.fight != null && cast.fight.isReeling();
+        FishSwim.Step step = cast.swim.step(position.x - cast.swimOrigin.x, position.z - cast.swimOrigin.z,
+                surge, reeling);
+        if (canSwimTo(bobber, step.x(), step.z())) {
+            return new Vec3d(step.x(), velocity.y, step.z());
+        }
+        // Slide along a bank when one axis is clear and keep that step inside the same tether.
+        if (cast.swim.contains(position.x + step.x() - cast.swimOrigin.x, position.z - cast.swimOrigin.z)
+                && canSwimTo(bobber, step.x(), 0)) {
+            cast.swim.keepVelocity(step.x(), 0);
+            return new Vec3d(step.x(), velocity.y, 0);
+        }
+        if (cast.swim.contains(position.x - cast.swimOrigin.x, position.z + step.z() - cast.swimOrigin.z)
+                && canSwimTo(bobber, 0, step.z())) {
+            cast.swim.keepVelocity(0, step.z());
+            return new Vec3d(0, velocity.y, step.z());
+        }
+        cast.swim.keepVelocity(0, 0);
+        return new Vec3d(0, velocity.y, 0);
+    }
+
+    private static boolean canSwimTo(FishingBobberEntity bobber, double x, double z) {
+        BlockPos next = BlockPos.ofFloored(bobber.getX() + x, bobber.getY(), bobber.getZ() + z);
+        return bobber.getWorld().getFluidState(next).isIn(FluidTags.WATER)
+                && bobber.getWorld().isSpaceEmpty(bobber, bobber.getBoundingBox().stretch(x, 0, z));
     }
 
     /** A right click during the fight forfeits the hooked fish and uses normal rod durability. */
@@ -194,6 +242,7 @@ public final class FishingSessions {
                 finishFight(cast, outcome);
             } else {
                 if (cast.fight.isWarningPulse()) {
+                    ((RodCast) cast.bobber).reeled$markBiteDip();
                     splash(cast, 0.55f, 1.25f, 7);
                 }
                 tickReelSound(cast);
@@ -212,7 +261,7 @@ public final class FishingSessions {
         return player.isAlive() && !player.isRemoved() && !player.isSpectator()
                 && player.fishHook == bobber && bobber.getWorld() == player.getWorld()
                 && !bobber.isRemoved() && player.getServerWorld().getEntityById(bobber.getId()) == bobber
-                && player.getStackInHand(cast.hand) == cast.rod && cast.rod.isOf(Items.FISHING_ROD);
+                && player.getStackInHand(cast.hand) == cast.rod && ReeledRodItem.isSupported(cast.rod);
     }
 
     private static boolean beginFight(Cast cast) {
@@ -220,17 +269,15 @@ public final class FishingSessions {
             showResult(cast, "client_required");
             return false;
         }
-        // Check the hand opposite the rod at the bite, so canceling an empty cast costs no bait.
-        Hand baitHand = cast.hand == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
-        ItemStack bait = cast.player.getStackInHand(baitHand);
-        if (!bait.isOf(ReeledItems.worm())) {
+        if (RodBait.read(cast.rod).isEmpty()) {
             showResult(cast, "worm_required");
             return false;
         }
 
         RegistryEntry<Biome> biome = cast.player.getServerWorld().getBiome(cast.bobber.getBlockPos());
         Random random = new Random(cast.player.getRandom().nextLong());
-        var selected = FishCatalog.select(habitatAt(biome), Bait.WORM, random);
+        RodType rod = ReeledRodItem.typeOf(cast.rod);
+        var selected = FishCatalog.select(habitatAt(biome), Bait.WORM, rod, biome.isIn(BiomeTags.IS_JUNGLE), random);
         if (selected.isEmpty()) {
             showResult(cast, "no_fish");
             return false;
@@ -241,10 +288,11 @@ public final class FishingSessions {
         FishSpecies.Measurements measurements = species.rollMeasurements(random);
         float pullStrength = FishingPull.strength(measurements.lengthCm(), species.rarity());
         cast.hookedFish = ReeledItems.createCatch(species, measurements);
-        if (!cast.player.getAbilities().creativeMode) {
-            bait.decrement(1);
-        }
-        cast.fight = new ReelFight(random, pullStrength, species.rarity());
+        cast.swim.hook(measurements.lengthCm(), pullStrength);
+        RodCast visual = (RodCast) cast.bobber;
+        visual.reeled$setBait(true);
+        visual.reeled$markBiteDip();
+        cast.fight = new ReelFight(random, pullStrength, species.rarity(), rod);
         cast.grip = new FishingGrip(cast.player.getX(), cast.player.getY(), cast.player.getZ(), pullStrength);
         sendView(cast);
         splash(cast, 0.8f, 1.0f, 12);
@@ -314,6 +362,17 @@ public final class FishingSessions {
     }
 
     private static void finishFight(Cast cast, ReelFight.Outcome outcome) {
+        if (outcome == ReelFight.Outcome.CAUGHT) {
+            ItemStack bait = RodBait.read(cast.rod);
+            if (!bait.isEmpty()) {
+                bait.decrement(1);
+                RodBait.write(cast.rod, bait);
+                cast.player.getInventory().markDirty();
+            }
+            // Send the leap while the bobber can still identify nearby watching players.
+            FishLanding.send(cast.player, cast.bobber, cast.hookedFish);
+            splash(cast, 0.7f, 1.15f, 14);
+        }
         close(cast);
         damageRod(cast);
         switch (outcome) {
@@ -336,7 +395,15 @@ public final class FishingSessions {
     }
 
     private static void damageRod(Cast cast) {
-        cast.rod.damage(1, cast.player, player -> player.sendToolBreakStatus(cast.hand));
+        cast.rod.damage(1, cast.player, player -> {
+            player.sendToolBreakStatus(cast.hand);
+            // Durability can run out on either outcome. Return any unspent bait before the rod disappears.
+            ItemStack bait = RodBait.read(cast.rod);
+            if (!bait.isEmpty()) {
+                RodBait.write(cast.rod, ItemStack.EMPTY);
+                player.getInventory().offerOrDrop(bait);
+            }
+        });
     }
 
     private static void showResult(Cast cast, String result) {
@@ -371,6 +438,8 @@ public final class FishingSessions {
         private ReelFight fight;
         private FishingGrip grip;
         private ItemStack hookedFish;
+        private Vec3d swimOrigin;
+        private FishSwim swim;
         private int dryTicks;
         private int ticksSinceView;
 

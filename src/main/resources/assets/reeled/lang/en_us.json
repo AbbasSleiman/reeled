@@ -23,7 +23,7 @@
   "fishing.reeled.retracted": "You reeled in and let the fish go.",
   "fishing.reeled.interrupted": "The bobber left the water.",
   "fishing.reeled.client_required": "Use a Reeled build that matches the server to reel in a fish.",
-  "fishing.reeled.worm_required": "Hold a worm in the hand opposite your fishing rod.",
+  "fishing.reeled.worm_required": "Load Worms into the rod before fishing.",
   "fishing.reeled.no_fish": "No fish here will bite that bait.",
   "itemGroup.reeled": "Reeled",
   "item.reeled.worm": "Worm",
@@ -89,5 +89,18 @@
   "fish.reeled.rarity.epic": "Epic",
   "fish.reeled.rarity.legendary": "Legendary",
   "fish.reeled.rarity.mythic": "Mythic",
-  "fish.reeled.rarity.wondrous": "Wondrous"
+  "fish.reeled.rarity.wondrous": "Wondrous",
+  "item.reeled.iron_stick": "Iron Stick",
+  "item.reeled.iron_fishing_rod": "Iron Fishing Rod",
+  "item.reeled.iron_fishing_rod.bonus": "Up to %s%% less fish stamina",
+  "item.reeled.rainforest_rod": "Rainforest Rod",
+  "item.reeled.riverwood_rod": "Riverwood Rod",
+  "item.reeled.deepwater_rod": "Deepwater Rod",
+  "key.categories.reeled": "Reeled",
+  "key.reeled.rod_bait": "Open Rod Bait Slot",
+  "screen.reeled.rod_bait": "Load Bait",
+  "item.reeled.rod.habitat_bonus": "+%s%% weight for Uncommon+ fish",
+  "item.reeled.rainforest_rod.habitat": "Forest and inland jungle waters",
+  "item.reeled.riverwood_rod.habitat": "Rivers and frozen rivers",
+  "item.reeled.deepwater_rod.habitat": "Deep oceans"
 }

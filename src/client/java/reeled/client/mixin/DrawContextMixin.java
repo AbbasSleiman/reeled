@@ -4,17 +4,29 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.item.ItemStack;
 import net.minecraft.client.gui.tooltip.TooltipComponent;
 import org.joml.Vector2ic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import reeled.client.BaitClient;
 import reeled.client.FishTooltip;
 
 /** Substitutes a rarity frame only when vanilla is drawing a fish tooltip. */
 @Mixin(DrawContext.class)
 abstract class DrawContextMixin {
     private static final int TOOLTIP_DEPTH = 400;
+
+    @Inject(method = "drawItemInSlot(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/item/ItemStack;IILjava/lang/String;)V",
+            at = @At("TAIL"))
+    private void reeled$drawRodBait(TextRenderer font, ItemStack stack, int x, int y, String count,
+                                   CallbackInfo callback) {
+        BaitClient.drawBadge((DrawContext) (Object) this, font, stack, x, y);
+    }
 
     @WrapOperation(
             method = "drawTooltip(Lnet/minecraft/client/font/TextRenderer;Ljava/util/List;IILnet/minecraft/client/gui/tooltip/TooltipPositioner;)V",

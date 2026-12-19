@@ -18,6 +18,7 @@ import net.minecraft.util.Identifier;
 import reeled.Reeled;
 import reeled.fishing.FishCatalog;
 import reeled.fishing.FishSpecies;
+import reeled.fishing.RodType;
 
 /** Registers fish and keeps their raw and cooked forms linked to the same species. */
 public final class ReeledItems {
@@ -35,6 +36,14 @@ public final class ReeledItems {
         List<Item> tabItems = new ArrayList<>();
         tabItems.add(worm);
         tabItems.add(journal);
+        tabItems.add(Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "iron_stick"),
+                new Item(new Item.Settings())));
+        for (RodType type : RodType.values()) {
+            if (type != RodType.BASIC) {
+                tabItems.add(Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, type.id()),
+                        new ReeledRodItem(type)));
+            }
+        }
         for (FishSpecies species : FishCatalog.SPECIES) {
             Identifier itemId = new Identifier(species.id());
             Item raw;

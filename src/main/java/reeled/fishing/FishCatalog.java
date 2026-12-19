@@ -59,17 +59,24 @@ public final class FishCatalog {
 
     /** Gives each eligible species a share of the roll proportional to its rarity's catch weight. */
     public static Optional<FishSpecies> select(Habitat habitat, Bait bait, RandomGenerator random) {
+        return select(habitat, bait, RodType.BASIC, false, random);
+    }
+
+    /** Adjusts the weights only after bait and habitat have determined the eligible species. */
+    public static Optional<FishSpecies> select(Habitat habitat, Bait bait, RodType rod, boolean jungle,
+                                               RandomGenerator random) {
+        boolean matchingHabitat = rod.hasHabitatBonus(habitat, jungle);
         List<FishSpecies> eligible = SPECIES.stream()
                 .filter(species -> species.bait() == bait && species.habitats().contains(habitat))
                 .toList();
-        int totalWeight = eligible.stream().mapToInt(species -> species.rarity().catchWeight()).sum();
+        int totalWeight = eligible.stream().mapToInt(species -> rod.catchWeight(species.rarity(), matchingHabitat)).sum();
         if (totalWeight <= 0) {
             return Optional.empty();
         }
 
         int roll = random.nextInt(totalWeight);
         for (FishSpecies species : eligible) {
-            roll -= species.rarity().catchWeight();
+            roll -= rod.catchWeight(species.rarity(), matchingHabitat);
             if (roll < 0) {
                 return Optional.of(species);
             }

@@ -3,7 +3,6 @@ package reeled.mixin;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.FishingRodItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
@@ -15,20 +14,26 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import reeled.fishing.FishingCastHand;
 import reeled.fishing.FishingSessions;
 import reeled.fishing.FishingSounds;
+import reeled.fishing.RodCast;
+import reeled.fishing.RodType;
+import reeled.item.ReeledRodItem;
+import reeled.rod.RodBait;
 
 /** Captures the exact rod and hand that spawned a vanilla bobber on the server. */
 @Mixin(FishingRodItem.class)
 abstract class FishingRodMixin {
     @Inject(method = "use", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/World;spawnEntity(Lnet/minecraft/entity/Entity;)Z"))
-    private void reeled$syncCastingHand(World world, PlayerEntity player, Hand hand,
-                                       CallbackInfoReturnable<TypedActionResult<ItemStack>> callback) {
-        // The bobber constructor has set fishHook. Store the hand before its spawn data goes to clients.
-        if (player.fishHook instanceof FishingCastHand cast) {
-            cast.reeled$setCastingHand(hand);
+    private void reeled$syncRodAppearance(World world, PlayerEntity player, Hand hand,
+                                         CallbackInfoReturnable<TypedActionResult<ItemStack>> callback) {
+        ItemStack stack = player.getStackInHand(hand);
+        RodType rod = ReeledRodItem.typeOf(stack);
+        // The bobber is already assigned to the player here, before its tracked data is sent.
+        if (player.fishHook instanceof RodCast cast && ReeledRodItem.isSupported(stack)) {
+            cast.reeled$setRod(rod, hand);
+            cast.reeled$setBait(!RodBait.read(stack).isEmpty());
         }
     }
 
@@ -49,7 +54,7 @@ abstract class FishingRodMixin {
                                   CallbackInfoReturnable<TypedActionResult<ItemStack>> callback) {
         // Vanilla clears fishHook on retrieval, so a remaining bobber here is a new cast.
         if (player instanceof ServerPlayerEntity serverPlayer && player.fishHook != null
-                && player.getStackInHand(hand).isOf(Items.FISHING_ROD)) {
+                && ReeledRodItem.isSupported(player.getStackInHand(hand))) {
             FishingSessions.trackCast(serverPlayer, hand, player.fishHook);
         }
     }

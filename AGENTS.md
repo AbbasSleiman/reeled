@@ -2,7 +2,7 @@
 
 Read this file before planning, implementing, or reviewing changes in this project. Keep it accurate as the mod develops. More specific instructions in a subfolder apply to that part of the project.
 
-Read [PIXEL_ART.md](PIXEL_ART.md) before drawing or reviewing Reeled pixel art in Aseprite.
+Read [PIXEL_ART.md](../guides/PIXEL_ART.md) before drawing or reviewing Reeled pixel art in Aseprite.
 
 ## Project direction
 
@@ -22,7 +22,6 @@ The following choices define the initial build. Keep them aligned with the worki
 - Mod loader: **Fabric Loader 0.20.1**; Fabric API **0.92.13+1.20.1**.
 - Java version: **17**; Yarn mappings **1.20.1+build.10**.
 - Build tooling: **Gradle Wrapper 8.6**, **Fabric Loom 1.6.12** (keeps the build compatible with Java 17). All direct dependency versions are pinned.
-- Rod animation: **GeckoLib 4.4.9 for Fabric**, compatible with the pinned Loom version.
 - Java package: `reeled`; client-only code lives in `reeled.client` under `src/client/java`. Loom uses split environment source sets.
 - Build and verification: `.\gradlew.bat build`; mapped source generation: `.\gradlew.bat genSources`; development launches: `.\gradlew.bat runClient` and `.\gradlew.bat runServer`. Run with JDK 17; see README.md for setup and server EULA instructions. Compilation and runtime verification are separate checks.
 - Mod author metadata, public project links, and license remain undecided; do not invent them when preparing a release.
@@ -38,8 +37,8 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - The fishing prototype has a struggle and a landing. Hold to tire the fish and draw the line taut. Release to ease tension and let the line sag before a surge. The fish pulls the player gently during the struggle, and crouching reduces the pull. Moving beyond that drift makes reeling build tension faster without tiring the fish. Plant your feet to land it. Once the fish is tired, land it with one click in a random target zone on the sweeping marker. Fish size, weight, and rarity will affect difficulty in a later milestone. Bracing by moving backward is planned.
 - Progress entirely through catches and crafting materials, with better rods, bait, and crafted upgrades. No quests or fishing experience levels. A dedicated fishing tool block is planned, with its function undecided.
 - Each player has a personal collection journal. The book lists each species once, in rarity order from Common to Wondrous. Breeding and tanks are future expansion ideas, outside the first milestone.
-- Initial catch conditions use biome/water habitat and bait. Additional conditions can be considered later.
-- Failure loses the fish and consumed bait, with ordinary rod durability use; no harsher special failure penalties.
+- Initial catch conditions use biome/water habitat and bait. Specialty rods improve weighted selection within eligible catches in their matching waters. Iron rods reduce fish stamina.
+- Only bait loaded into the rod can hook a fish. A successful landing spends one Worm. Failure loses the fish and uses ordinary rod durability.
 - The user supplies custom sounds, animations, and textures. Provide asset requirements and art direction when needed, and references when requested.
 - First playable target: 10 species, three rod tiers, a few baits, one fishing workbench, a personal journal, and a new fishing mechanic. Prove the mechanic with placeholders first; plan the interaction with the user when implementation starts.
 - Fish initially exist as caught items with custom visuals; swimming world entities are outside the initial scope.

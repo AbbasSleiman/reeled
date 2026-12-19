@@ -45,11 +45,15 @@ final class ReelFight {
     private Outcome outcome = Outcome.ONGOING;
 
     ReelFight(RandomGenerator random, float pullStrength, Rarity rarity) {
+        this(random, pullStrength, rarity, RodType.BASIC);
+    }
+
+    ReelFight(RandomGenerator random, float pullStrength, Rarity rarity, RodType rod) {
         this.random = random;
         this.pullStrength = pullStrength;
         boolean common = rarity == Rarity.COMMON;
-        startingStamina = common ? COMMON_START_STAMINA : FishingPackets.METER_MAX;
-        recoveryStamina = common ? COMMON_RECOVERY_STAMINA : RECOVERY_STAMINA;
+        startingStamina = rod.fishStamina(common ? COMMON_START_STAMINA : FishingPackets.METER_MAX);
+        recoveryStamina = rod.fishStamina(common ? COMMON_RECOVERY_STAMINA : RECOVERY_STAMINA);
         stamina = startingStamina;
     }
 

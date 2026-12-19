@@ -15,6 +15,21 @@ final class ReelFightTest {
     private static final float SPECIMEN_PULL = 0.25f;
 
     @Test
+    void ironTiresTheFishFasterUnderTheSameTension() {
+        ReelFight basic = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
+        ReelFight iron = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE, RodType.IRON);
+
+        for (int tick = 0; tick < 12; tick++) {
+            tick(basic, true);
+            tick(iron, true);
+        }
+
+        assertTrue(view(iron).stamina() < view(basic).stamina());
+        assertEquals(view(basic).tension(), view(iron).tension());
+        assertEquals(basic.phase(), iron.phase());
+    }
+
+    @Test
     void commonFishStartAtFullDisplayedStaminaAndTireBeforeTheFirstSurge() {
         ReelFight common = new ReelFight(new Random(27), 0.0f, Rarity.COMMON);
         ReelFight rare = new ReelFight(new Random(27), 0.0f, Rarity.RARE);

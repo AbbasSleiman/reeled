@@ -4,13 +4,26 @@ A cozy fantasy fishing overhaul for **Minecraft 1.20.1 / Fabric**, intended for 
 
 Read [AGENTS.md](AGENTS.md) for the agreed feature direction and coding principles.
 
+## Fishing rods
+
+The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to load Worms before casting. The rod icon shows its loaded Worm count. Bait goes in the rod and is spent on a successful landing.
+
+| Rod | Recipe | Effect |
+| --- | --- | --- |
+| Iron Fishing Rod | Replace the three sticks in the vanilla recipe with Iron Sticks. Two horizontal iron ingots yield four Iron Sticks. | 128 durability and up to 10% less fish stamina. |
+| Rainforest Rod | Vanilla rod, jungle log, and vine. | Improves catches in forest waters and inland jungle waters. |
+| Riverwood Rod | Vanilla rod, oak log, and clay ball. | Improves catches in rivers and frozen rivers. |
+| Deepwater Rod | Vanilla rod, prismarine shard, and ink sac. | Improves catches in deep oceans. |
+
+Each specialty rod adds 15% to the selection weight of eligible Uncommon-or-rarer fish in its matching waters. Species eligibility still follows the water habitat and the bait.
+
 ## Try the fishing prototype
 
-1. Hold a fishing rod in one hand and Worm bait in the other. Reeled gives the existing Minecraft rod a wooden model and a GeckoLib cast animation. Get worms and fish samples from the **Reeled** creative tab, or get bait with `/give @s reeled:worm 16`. Cast into water. A splash and two meters appear after about two to four seconds in water, and the bite uses one worm in Survival.
+1. Load Worms into the fishing rod before casting. Get worms and fish samples from the **Reeled** creative tab, or get bait with `/give @s reeled:worm 16`. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after about two to four seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
 2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. Fish longer than **0.80 m** can pull you toward the bobber during the struggle. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. Plant your feet while reeling. Moving stops the fish from tiring and makes tension climb faster. The line snaps if tension fills.
 3. When the fish runs out of stamina, stand still, release the button, and click once while the moving line is inside the highlighted target. A missed or expired landing lets the fish make one more surge and recover a little stamina. Tire it out again for a final chance.
 
-The fish escapes if the fight lasts 25 seconds. Use the rod again during a fight to retract and let the fish go. A resolved fight uses one point of normal rod durability.
+The fish escapes if the fight lasts 25 seconds. Use the rod again during a fight to retract and let the fish go. A resolved fight uses one point of normal rod durability. When a fish is landed, it splashes out of the water and jumps toward the player.
 
 This slice uses vanilla casting and bobber movement. Lure and Luck of the Sea have no effect on the prototype. Use matching Reeled builds on the client and server for the fight HUD and input. Longer fish pull harder, and rarity adds a small bonus. A maximum-length Common Cod pulls at a quarter of the previous prototype strength.
 
@@ -41,13 +54,6 @@ Inventory fish have a frame that gets brighter and more ornate with rarity. To s
 
 Item sprites live in `src/main/resources/assets/reeled/textures/item/`. Use `raw_<fish>.png` for raw Reeled fish and `cooked_<fish>.png` for cooked sprites. The collection fish use `moon_jelly.png` and `glimmer_koi.png`.
 
-## Make a custom fishing line in Blockbench
-
-1. Open the wooden rod project. Put an empty group named `line_tip` under the animated `tip` bone and set its pivot at the center of the top eye where the line exits. The game reads that pivot as the attachment point. Keep the bone in the rod geometry export.
-2. In a separate **GeckoLib Animated Model** project, make a straight, repeatable piece of twine. Create a `line_segment` bone at `(0, 0, 0)` and lay the segment along **+Y**, from `Y = 0` to `Y = 16`. Keep the cross section centered on `X = 0` and `Z = 0`. A thin square cross section around **0.2 model units** wide is a starting point. Paint the wrap on one PNG and make the pattern meet cleanly at each end so it can repeat.
-3. For authored cast motion, preview a short stretch of loose line coming off the tip in a copy of the rod scene. Synchronize the first outward flick with the rod’s forward snap. If you add a payout clip, save it as a one-shot named `line_unspool`, with the last pose settling toward the direction of the cast.
-4. Share the editable `.bbmodel`, **Export GeckoLib Model** geometry (`.geo.json`), the PNG, and **Export GeckoLib Animations** output (`.animation.json`) if you made the payout clip. The segment will be fitted along a curve between the animated tip and the live bobber. The optional clip can supply the short release motion, while the live curve handles distance, sag, and reeling.
-
 ## Toolchain
 
 | Component | Pinned version |
@@ -58,7 +64,6 @@ Item sprites live in `src/main/resources/assets/reeled/textures/item/`. Use `raw
 | Fabric Loom | 1.6.12 |
 | Fabric Loader | 0.20.1 |
 | Fabric API | 0.92.13+1.20.1 |
-| GeckoLib | 4.4.9 |
 | Yarn mappings | 1.20.1+build.10 |
 
 Versions live in `gradle.properties`, with Gradle itself pinned in `gradle/wrapper/gradle-wrapper.properties`. Loom 1.6 keeps this older Minecraft target's build on Java 17. The wrapper verifies the downloaded Gradle distribution's SHA-256 checksum. A separate Gradle installation is unnecessary.
@@ -78,7 +83,7 @@ On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
 The installable mod is `build/libs/reeled-0.1.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
-For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put the Reeled, Fabric API, and GeckoLib 4.4.9 Fabric JARs in its `mods/` folder. Development runs supply these dependencies automatically.
+For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
 ## IDE and development runs
 
