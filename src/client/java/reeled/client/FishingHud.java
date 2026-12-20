@@ -30,6 +30,8 @@ final class FishingHud {
     private boolean sentReelHeld;
     private int ticksSinceReelInput;
     private boolean recoverySurge;
+    private int flashedStart = -1;
+    private int flashStartedAt;
 
     void register() {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
@@ -57,13 +59,25 @@ final class FishingHud {
             animationTicks = 0;
             previousStamina = stamina = snapshot.stamina();
             previousTension = tension = snapshot.tension();
-        } else if (snapshot.phase() != view.phase()) {
+        } else if (snapshot.phase() != view.phase() || snapshot.phaseStartTick() != view.phaseStartTick()) {
             recoverySurge = view.phase() == Phase.LANDING && snapshot.phase() == Phase.SURGE;
             clockTick = snapshot.elapsedTicks();
             drawnLanding = -1;
         } else if (Math.abs(clockTick - snapshot.elapsedTicks()) >= CLOCK_RESYNC_TICKS) {
             // The landing marker moves between snapshots. Small packet delays need no correction.
             clockTick = snapshot.elapsedTicks();
+        }
+        if (snapshot.phase() != Phase.LANDING || view == null || view.phaseStartTick() != snapshot.phaseStartTick()) {
+            flashedStart = -1;
+        } else if (snapshot.landing().completed() > view.landing().completed()) {
+            flashedStart = -1;
+            for (int oldStart : view.landing().starts()) {
+                if (!snapshot.landing().starts().contains(oldStart)) {
+                    flashedStart = oldStart;
+                    flashStartedAt = animationTicks;
+                    break;
+                }
+            }
         }
         fightWorld = client.world;
         view = snapshot;
@@ -76,6 +90,7 @@ final class FishingHud {
         sentReelHeld = false;
         ticksSinceReelInput = 0;
         recoverySurge = false;
+        flashedStart = -1;
         FishingLineRenderer.clearLocalLine();
     }
 
@@ -169,7 +184,7 @@ final class FishingHud {
         float time = animationTicks + tickDelta;
         drawFish(context, time);
         if (view.phase() == Phase.LANDING) {
-            drawLanding(context, client, clockTick + tickDelta);
+            drawLanding(context, client, clockTick + tickDelta, time);
         } else {
             drawStruggle(context, client, time);
         }
@@ -268,23 +283,38 @@ final class FishingHud {
         label(ctx, Text.literal(value + "%"), center, 146, 32, CREAM);
     }
 
-    private void drawLanding(DrawContext ctx, MinecraftClient client, float shownTick) {
+    private void drawLanding(DrawContext ctx, MinecraftClient client, float shownTick, float time) {
         float phaseTick = Math.max(0, shownTick - view.phaseStartTick());
         float step = 100f / TimingBar.SWEEP_TICKS;
-        int bottom = 140 - Math.round(view.targetStart() * step);
-        int top = 140 - Math.round((view.targetStart() + TimingBar.TARGET_WIDTH) * step);
-        float marker = 140 - TimingBar.position(phaseTick) * step;
+        TimingBar.Round landing = view.landing();
+        float marker = 140 - landing.position(phaseTick) * step;
         label(ctx, Text.translatable("fishing.reeled.landing"), 42, 27, 66, MINT);
         art(ctx, 22, 36, 114, 0, 40, 108);
-        ctx.fill(26, top, 58, bottom, 0xFFD6FFE0);
-        ctx.fill(27, top + 1, 57, bottom - 1, 0xFF27856F);
-        art(ctx, 17, (top + bottom) / 2 - 3, 88, 177, 7, 7);
-        art(ctx, 60, (top + bottom) / 2 - 3, 88, 177, 7, 7);
+        int color = FishRarityColors.color(landing.rarity());
+        // The glow is cosmetic. The bright rim still marks the exact hittable area.
+        for (int start : landing.starts()) {
+            int bottom = 140 - Math.round(start * step);
+            int top = 140 - Math.round((start + landing.width()) * step);
+            int glow = 26 + Math.round(12 * (float) Math.sin(time * 0.12 + start * 0.35));
+            ctx.fill(24, top - 2, 60, bottom + 2, (glow << 24) | color);
+            ctx.fill(26, top, 58, bottom, 0xFF000000 | color);
+            ctx.fill(27, top + 1, 57, bottom - 1, 0xAA162633);
+            ctx.fill(27, top + 1, 57, top + 2, 0x66000000 | color);
+        }
+        float flash = 1.0f - (time - flashStartedAt) / 7.0f;
+        if (flashedStart >= 0 && flash > 0) {
+            int bottom = 140 - Math.round(flashedStart * step);
+            int top = 140 - Math.round((flashedStart + landing.width()) * step);
+            ctx.fill(23, top - 2, 61, bottom + 2, (Math.round(140 * flash) << 24) | color);
+        }
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, marker, 0);
         art(ctx, 22, -2, 88, 168, 40, 4);
         ctx.getMatrices().pop();
-        label(ctx, Text.translatable("fishing.reeled.target"), 42, 146, 68, MINT);
+        Text progress = landing.required() > 1
+                ? Text.translatable("fishing.reeled.landing_progress", landing.completed(), landing.required())
+                : Text.translatable("fishing.reeled.target");
+        label(ctx, progress, 42, 146, 68, color);
         Text hint = view.unsteady() ? Text.translatable("fishing.reeled.unsteady")
                 : attackWasHeld ? Text.translatable("fishing.reeled.release_to_land")
                 : Text.translatable("fishing.reeled.click", client.options.attackKey.getBoundKeyLocalizedText());

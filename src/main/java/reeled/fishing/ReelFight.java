@@ -1,5 +1,7 @@
 package reeled.fishing;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.random.RandomGenerator;
 import reeled.fishing.FishSpecies.Rarity;
 import reeled.fishing.FishingPackets.Phase;
@@ -10,7 +12,9 @@ final class ReelFight {
     private static final int STEADY_TICKS = 32;
     private static final int WARNING_TICKS = 16;
     private static final int SURGE_TICKS = 16;
-    private static final int LANDING_TICKS = 2 * TimingBar.SWEEP_TICKS + 8;
+    private static final int NORMAL_LANDING_GRACE_TICKS = 8;
+    private static final int ADVANCED_LANDING_GRACE_TICKS = 22;
+    private static final int WONDROUS_GROUP_SIZE = 3;
     private static final int REEL_INPUT_LEASE_TICKS = 3 * FishingPackets.REEL_REFRESH_TICKS;
     private static final int START_TENSION = 6;
     private static final int REEL_TENSION_PER_TICK = 1;
@@ -43,7 +47,17 @@ final class ReelFight {
     private int reelInputTicks;
     private int stamina;
     private int tension = START_TENSION;
-    private int targetStart;
+    private final boolean repeatLandings;
+    private final int requiredHits;
+    private final float targetWidth;
+    private final Rarity rarity;
+    private final int outwardTicks;
+    private final int returnTicks;
+    private final int groupSize;
+    private int completedHits;
+    private int lastHitTick = -1;
+    private float lastHitFrame = -1;
+    private List<Integer> targetStarts = List.of();
     private boolean usedLandingRetry;
     private boolean unsteady;
     private Outcome outcome = Outcome.ONGOING;
@@ -54,11 +68,44 @@ final class ReelFight {
 
     ReelFight(RandomGenerator random, float pullStrength, Rarity rarity, RodType rod) {
         this.random = random;
+        this.rarity = rarity;
         this.pullStrength = pullStrength;
         boolean common = rarity == Rarity.COMMON;
         startingStamina = rod.fishStamina(common ? COMMON_START_STAMINA : FishingPackets.METER_MAX);
         recoveryStamina = rod.fishStamina(common ? COMMON_RECOVERY_STAMINA : RECOVERY_STAMINA);
         stamina = startingStamina;
+        repeatLandings = switch (rarity) {
+            case EPIC, LEGENDARY, MYTHIC, WONDROUS -> true;
+            default -> false;
+        };
+        requiredHits = switch (rarity) {
+            case EPIC -> 2;
+            case LEGENDARY -> random.nextInt(3, 6);
+            case MYTHIC -> random.nextInt(3, 7);
+            case WONDROUS -> random.nextInt(5, 8);
+            default -> 1;
+        };
+        targetWidth = switch (rarity) {
+            case COMMON -> 7.5f;
+            case UNCOMMON -> 7.0f;
+            case RARE -> 6.0f;
+            case EPIC -> 5.5f;
+            case LEGENDARY -> 5.0f;
+            case MYTHIC -> 4.5f;
+            case WONDROUS -> 4.0f;
+        };
+        outwardTicks = switch (rarity) {
+            case EPIC, LEGENDARY -> 25;
+            case MYTHIC -> 23;
+            case WONDROUS -> 24;
+            default -> TimingBar.SWEEP_TICKS;
+        };
+        returnTicks = repeatLandings ? 40 : TimingBar.SWEEP_TICKS;
+        groupSize = switch (rarity) {
+            case EPIC, LEGENDARY, MYTHIC -> 2;
+            case WONDROUS -> WONDROUS_GROUP_SIZE;
+            default -> 1;
+        };
     }
 
     /** Reports whether held reel input is still valid for the current phase. */
@@ -83,14 +130,14 @@ final class ReelFight {
         if (outcome != Outcome.ONGOING) {
             return outcome;
         }
-        if (++elapsedTicks >= FIGHT_LIMIT_TICKS) {
+        if (++elapsedTicks >= FIGHT_LIMIT_TICKS && !repeatLandings) {
             outcome = Outcome.ESCAPED;
             return outcome;
         }
 
         // Landing is a separate timing challenge. Holding the button cannot resolve it.
         if (phase == Phase.LANDING) {
-            if (phaseTicks() >= LANDING_TICKS) {
+            if (elapsedTicks >= landingDeadline()) {
                 missLanding();
             }
             return outcome;
@@ -141,24 +188,74 @@ final class ReelFight {
     private void beginLanding() {
         startPhase(Phase.LANDING);
         reelInputTicks = 0;
-        // Keep landings away from the ends so the marker crosses a readable window in either direction.
-        targetStart = random.nextInt(TARGET_EDGE_MARGIN,
-                TimingBar.SWEEP_TICKS - TimingBar.TARGET_WIDTH - TARGET_EDGE_MARGIN + 1);
+        completedHits = 0;
+        lastHitTick = -1;
+        lastHitFrame = -1;
+        List<Integer> starts = new ArrayList<>(groupSize);
+        for (int i = 0; i < Math.min(groupSize, requiredHits); i++) {
+            starts.add(rollTarget(starts, -1));
+        }
+        targetStarts = List.copyOf(starts);
+    }
+
+    private int landingTicks() {
+        return outwardTicks + returnTicks + (repeatLandings ? ADVANCED_LANDING_GRACE_TICKS : NORMAL_LANDING_GRACE_TICKS);
+    }
+
+    private int landingDeadline() {
+        return Math.max(phaseStartTick, lastHitTick) + landingTicks();
+    }
+
+    private int rollTarget(List<Integer> visible, int replaced) {
+        int lastStart = (int) (TimingBar.SWEEP_TICKS - targetWidth - TARGET_EDGE_MARGIN);
+        List<Integer> eligible = new ArrayList<>();
+        List<Integer> clearOfOldSquare = new ArrayList<>();
+        // Keep a gap between live squares and prefer a spot away from the one that just flashed.
+        for (int start = TARGET_EDGE_MARGIN; start <= lastStart; start++) {
+            int candidate = start;
+            if (candidate == replaced || visible.stream().anyMatch(other -> Math.abs(other - candidate) < targetWidth + 1)) {
+                continue;
+            }
+            eligible.add(candidate);
+            if (replaced < 0 || Math.abs(replaced - candidate) >= targetWidth + 1) {
+                clearOfOldSquare.add(candidate);
+            }
+        }
+        List<Integer> choices = clearOfOldSquare.isEmpty() ? eligible : clearOfOldSquare;
+        return choices.get(random.nextInt(choices.size()));
+    }
+
+    private TimingBar.Round landingRound() {
+        return new TimingBar.Round(targetWidth, outwardTicks, returnTicks, completedHits, requiredHits,
+                targetStarts, rarity);
     }
 
     Outcome click(int landingStartTick, float shownTick) {
-        if (outcome != Outcome.ONGOING || phase != Phase.LANDING || landingStartTick != phaseStartTick || unsteady) {
+        if (outcome != Outcome.ONGOING || phase != Phase.LANDING || landingStartTick != phaseStartTick || unsteady || lastHitTick == elapsedTicks) {
             return outcome;
         }
         // Rewind only within the current landing and a small window around the server clock.
         int earliest = Math.max(phaseStartTick, elapsedTicks - MAX_CLICK_AGE_TICKS);
         if (!(shownTick >= earliest && shownTick <= elapsedTicks + MAX_CLOCK_LEAD_TICKS
-                && shownTick < phaseStartTick + LANDING_TICKS)) {
+                && shownTick < landingDeadline() && shownTick > lastHitFrame)) {
             return outcome;
         }
 
-        if (TimingBar.isOnTarget(shownTick - phaseStartTick, targetStart)) {
-            outcome = Outcome.CAUGHT;
+        int hit = landingRound().hitIndex(shownTick - phaseStartTick);
+        if (hit >= 0) {
+            lastHitTick = elapsedTicks;
+            lastHitFrame = shownTick;
+            if (++completedHits == requiredHits) {
+                outcome = Outcome.CAUGHT;
+            } else {
+                // Remove the hit zone and grant time for the next hit while keeping the sweep clock continuous.
+                List<Integer> remaining = new ArrayList<>(targetStarts);
+                int replaced = remaining.remove(hit);
+                if (remaining.size() < requiredHits - completedHits) {
+                    remaining.add(rollTarget(remaining, replaced));
+                }
+                targetStarts = List.copyOf(remaining);
+            }
         } else {
             missLanding();
         }
@@ -166,7 +263,7 @@ final class ReelFight {
     }
 
     private void missLanding() {
-        if (usedLandingRetry) {
+        if (usedLandingRetry && !repeatLandings) {
             outcome = Outcome.ESCAPED;
             return;
         }
@@ -184,6 +281,10 @@ final class ReelFight {
         return elapsedTicks - phaseStartTick;
     }
 
+    int completedHits() {
+        return completedHits;
+    }
+
     Phase phase() {
         return phase;
     }
@@ -197,6 +298,6 @@ final class ReelFight {
         // Show each fresh fight at 100% and round up so the meter reaches zero at the landing transition.
         int staminaPercent = (stamina * FishingPackets.METER_MAX + startingStamina - 1) / startingStamina;
         return new FishingPackets.View(bobberId, phase, elapsedTicks, phaseStartTick, staminaPercent, tension,
-                targetStart, pullStrength, unsteady);
+                phase == Phase.LANDING ? landingRound() : TimingBar.Round.EMPTY, pullStrength, unsteady);
     }
 }

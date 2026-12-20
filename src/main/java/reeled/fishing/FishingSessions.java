@@ -188,12 +188,13 @@ public final class FishingSessions {
             return;
         }
         FishingPackets.Phase previousPhase = cast.fight.phase();
+        int previousHits = cast.fight.completedHits();
         ReelFight.Outcome outcome = cast.fight.click(click.landingStartTick(), click.shownTick());
         if (outcome != ReelFight.Outcome.ONGOING) {
             // Remove ownership before closing the fight or granting loot. Late clicks can no longer match it.
             CASTS.remove(player);
             finishFight(cast, outcome);
-        } else if (cast.fight.phase() != previousPhase) {
+        } else if (cast.fight.phase() != previousPhase || cast.fight.completedHits() != previousHits) {
             sendView(cast);
         }
     }
@@ -278,7 +279,8 @@ public final class FishingSessions {
         RegistryEntry<Biome> biome = cast.player.getServerWorld().getBiome(cast.bobber.getBlockPos());
         Random random = new Random(cast.player.getRandom().nextLong());
         RodType rod = ReeledRodItem.typeOf(cast.rod);
-        var selected = FishCatalog.select(habitatAt(biome), bait, rod, biome.isIn(BiomeTags.IS_JUNGLE), random);
+        var selected = FishingPlaytest.enabled() ? java.util.Optional.of(FishingPlaytest.species(cast.player))
+                : FishCatalog.select(habitatAt(biome), bait, rod, biome.isIn(BiomeTags.IS_JUNGLE), random);
         if (selected.isEmpty()) {
             showResult(cast, "no_fish");
             return false;
@@ -286,14 +288,18 @@ public final class FishingSessions {
 
         // Use the same specimen for pull strength and the awarded item, including after a landing retry.
         FishSpecies species = selected.get();
+        FishSpecies.Rarity rarity = FishingPlaytest.enabled() ? FishingPlaytest.rarity(cast.player) : species.rarity();
+        if (FishingPlaytest.enabled()) {
+            cast.player.sendMessage(Text.literal("Playtest: " + rarity.name()), true);
+        }
         FishSpecies.Measurements measurements = species.rollMeasurements(random);
-        float pullStrength = FishingPull.strength(measurements.lengthCm(), species.rarity());
+        float pullStrength = FishingPull.strength(measurements.lengthCm(), rarity);
         cast.hookedFish = ReeledItems.createCatch(species, measurements);
         cast.swim.hook(measurements.lengthCm(), pullStrength);
         RodCast visual = (RodCast) cast.bobber;
         visual.reeled$setBait(bait);
         visual.reeled$markBiteDip();
-        cast.fight = new ReelFight(random, pullStrength, species.rarity(), rod);
+        cast.fight = new ReelFight(random, pullStrength, rarity, rod);
         cast.grip = new FishingGrip(cast.player.getX(), cast.player.getY(), cast.player.getZ(), pullStrength);
         sendView(cast);
         splash(cast, 0.8f, 1.0f, 12);
@@ -373,6 +379,7 @@ public final class FishingSessions {
             }
             // Send the leap while the bobber can still identify nearby watching players.
             FishLanding.send(cast.player, cast.bobber, cast.hookedFish);
+            FishingPlaytest.advance(cast.player);
             splash(cast, 0.7f, 1.15f, 14);
         }
         close(cast);

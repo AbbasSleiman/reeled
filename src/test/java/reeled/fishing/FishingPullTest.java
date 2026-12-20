@@ -15,11 +15,11 @@ final class FishingPullTest {
 
     @Test
     void fishAtOrBelowTheCutoffCannotMoveThePlayer() {
-        for (Rarity rarity : Rarity.values()) {
+        for (Rarity rarity : new Rarity[] {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
             assertEquals(0.0f, FishingPull.strength(80, rarity));
         }
         assertEquals(0.0f, FishingPull.strength(12, Rarity.COMMON));
-        assertEquals(0.0f, FishingPull.strength(45, Rarity.EPIC));
+        assertTrue(FishingPull.strength(45, Rarity.EPIC) > 0.0f);
         assertEquals(new FishingPull.Delta(0.0, 0.0),
                 FishingPull.velocityDelta(-0.13, 0.0, 5.0, 0.0, 0.0f, false));
     }
@@ -31,7 +31,8 @@ final class FishingPullTest {
         assertEquals(0.25f, LARGE_COD_STRENGTH);
         assertEquals(0.15625f, FishingPull.strength(95, Rarity.RARE));
         assertTrue(FishingPull.strength(95, Rarity.RARE) > FishingPull.strength(95, Rarity.COMMON));
-        assertEquals(0.50f, FishingPull.strength(200, Rarity.WONDROUS));
+        assertTrue(FishingPull.strength(110, Rarity.EPIC) > FishingPull.strength(110, Rarity.RARE));
+        assertEquals(1.00f, FishingPull.strength(200, Rarity.WONDROUS));
     }
 
     @Test

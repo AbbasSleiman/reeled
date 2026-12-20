@@ -7,7 +7,8 @@ public final class FishingPull {
     private static final int PULL_THRESHOLD_CM = 80;
     private static final int REFERENCE_LENGTH_CM = 110;
     private static final float REFERENCE_STRENGTH = 0.25f;
-    private static final float MAX_STRENGTH = 0.50f;
+    private static final float NORMAL_MAX_STRENGTH = 0.50f;
+    private static final float HIGH_TIER_MAX_STRENGTH = 1.00f;
 
     // Acceleration is in blocks per tick squared. The speed cap is in blocks per tick.
     private static final double ACCELERATION = 0.020;
@@ -20,21 +21,26 @@ public final class FishingPull {
 
     /** Returns a fraction of the original pull based on the hooked specimen's measured length. */
     public static float strength(int lengthCm, Rarity rarity) {
-        if (lengthCm <= PULL_THRESHOLD_CM) {
-            return 0.0f;
-        }
-        float commonStrength = REFERENCE_STRENGTH * (lengthCm - PULL_THRESHOLD_CM)
+        float minimum = switch (rarity) {
+            case EPIC -> 0.20f;
+            case LEGENDARY -> 0.25f;
+            case MYTHIC -> 0.30f;
+            case WONDROUS -> 0.35f;
+            default -> 0.0f;
+        };
+        float commonStrength = REFERENCE_STRENGTH * Math.max(0, lengthCm - PULL_THRESHOLD_CM)
                 / (REFERENCE_LENGTH_CM - PULL_THRESHOLD_CM);
         float rarityBonus = switch (rarity) {
             case COMMON -> 1.00f;
             case UNCOMMON -> 1.10f;
             case RARE -> 1.25f;
-            case EPIC -> 1.40f;
-            case LEGENDARY -> 1.55f;
-            case MYTHIC -> 1.70f;
-            case WONDROUS -> 1.85f;
+            case EPIC -> 2.10f;
+            case LEGENDARY -> 2.35f;
+            case MYTHIC -> 2.60f;
+            case WONDROUS -> 2.85f;
         };
-        return Math.min(MAX_STRENGTH, commonStrength * rarityBonus);
+        float limit = minimum > 0 ? HIGH_TIER_MAX_STRENGTH : NORMAL_MAX_STRENGTH;
+        return Math.min(limit, Math.max(minimum, commonStrength * rarityBonus));
     }
 
     /** Fastest drift the fish can add toward the bobber, in blocks per tick. */

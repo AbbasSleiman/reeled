@@ -34,7 +34,7 @@ public final class FishLanding {
         packet.writeDouble(bobber.getX());
         packet.writeDouble(bobber.getY());
         packet.writeDouble(bobber.getZ());
-        packet.writeItemStack(new ItemStack(fish.getItem()));
+        packet.writeItemStack(FishingPlaytest.visualStack(angler, fish));
         ServerPlayNetworking.send(watcher, PLAY, packet);
     }
 }

@@ -16,6 +16,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import reeled.fishing.FishLanding;
+import reeled.fishing.FishingPlaytest;
+import reeled.item.ReeledItems;
 
 /** Animates server-confirmed landings as a fish sprite that arcs into the angler. */
 final class FishLandingRenderer {
@@ -33,11 +35,22 @@ final class FishLandingRenderer {
                 if (client.getNetworkHandler() == handler && client.world != null && !fish.isEmpty()) {
                     updateWorld(client.world);
                     active.add(new Leap(anglerId, origin, fish));
+                    var species = ReeledItems.speciesOf(fish.getItem());
+                    if (species != null) {
+                        var rarity = FishingPlaytest.visualRarity(fish, species.rarity());
+                        switch (rarity) {
+                            case LEGENDARY, MYTHIC, WONDROUS -> CatchCelebration.play(client, anglerId, origin,
+                                    FishRarityColors.color(rarity));
+                            default -> { }
+                        }
+                    }
                 }
             });
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             updateWorld(client.world);
+            CatchCelebration.tick(client);
+            if (client.isPaused()) return;
             active.removeIf(leap -> ++leap.age >= FLIGHT_TICKS);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(this::render);

@@ -30,6 +30,92 @@ final class ReelFightTest {
     }
 
     @Test
+    void legendaryAndMythicRequireTheRolledNumberOfHitsWithoutRestartingTheSweep() {
+        for (Rarity rarity : new Rarity[]{Rarity.LEGENDARY, Rarity.MYTHIC}) {
+            ReelFight fight = new ReelFight(new Random(21), SPECIMEN_PULL, rarity);
+            var first = tireFish(fight);
+            int required = first.landing().required();
+            assertTrue(required >= 3 && required <= (rarity == Rarity.LEGENDARY ? 5 : 6));
+            assertTrue(first.landing().outwardTicks() < first.landing().returnTicks());
+            for (int hit = 0; hit < required; hit++) {
+                var view = view(fight);
+                assertEquals(hit, view.landing().completed());
+                assertTrue(view.landing().starts().size() <= 2);
+                assertEquals(first.phaseStartTick(), view.phaseStartTick());
+                int shown = tickToTargetCenter(fight, view);
+                assertEquals(hit + 1 == required ? ReelFight.Outcome.CAUGHT : ReelFight.Outcome.ONGOING,
+                        fight.click(view.phaseStartTick(), shown));
+                if (hit + 1 < required) {
+                    assertEquals(ReelFight.Outcome.ONGOING, fight.click(view.phaseStartTick(), shown));
+                    assertEquals(hit + 1, view(fight).landing().completed());
+                }
+            }
+        }
+    }
+
+    @Test
+    void targetsNarrowWithEachRarityAndCarryOnlyTheFishRarity() {
+        float previous = TimingBar.SWEEP_TICKS;
+        for (Rarity rarity : Rarity.values()) {
+            var landing = tireFish(new ReelFight(new Random(23), SPECIMEN_PULL, rarity)).landing();
+            assertEquals(rarity, landing.rarity());
+            assertTrue(landing.width() < previous);
+            previous = landing.width();
+        }
+    }
+
+    @Test
+    void wondrousAcceptsAnyVisibleTargetWithoutRestartingTheSweep() {
+        ReelFight fight = new ReelFight(new Random(22), SPECIMEN_PULL, Rarity.WONDROUS);
+        var first = tireFish(fight);
+        int required = first.landing().required();
+        assertTrue(required >= 5 && required <= 7);
+        assertEquals(3, first.landing().starts().size());
+        int chosen = first.landing().starts().get(1);
+        int shownFirst = tickToTargetCenter(fight, first, chosen);
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(first.phaseStartTick(), shownFirst));
+        assertEquals(1, view(fight).landing().completed());
+        assertEquals(3, view(fight).landing().starts().size());
+        assertFalse(view(fight).landing().starts().contains(chosen));
+        assertTrue(view(fight).landing().starts().contains(first.landing().starts().get(0)));
+
+        for (int hit = 1; hit < required; hit++) {
+            var target = view(fight);
+            assertEquals(first.phaseStartTick(), target.phaseStartTick());
+            assertEquals(Math.min(3, required - hit), target.landing().starts().size());
+            for (int i = 0; i < target.landing().starts().size(); i++) {
+                for (int j = i + 1; j < target.landing().starts().size(); j++) {
+                    assertTrue(Math.abs(target.landing().starts().get(i) - target.landing().starts().get(j))
+                            >= target.landing().width() + 1);
+                }
+            }
+            int shown = tickToTargetCenter(fight, target);
+            assertEquals(hit + 1 == required ? ReelFight.Outcome.CAUGHT : ReelFight.Outcome.ONGOING,
+                    fight.click(target.phaseStartTick(), shown));
+        }
+    }
+
+    @Test
+    void epicCanReturnToLandingRepeatedlyEvenAfterTheOldFightDeadline() {
+        ReelFight fight = new ReelFight(new Random(21), SPECIMEN_PULL, Rarity.EPIC);
+        for (int i = 0; i < 550; i++) tick(fight, false);
+        for (int attempt = 0; attempt < 4; attempt++) {
+            var landing = tireFish(fight);
+            if (attempt == 0) {
+                for (int i = 0; i < 100 && fight.phase() == Phase.LANDING; i++) tick(fight, false);
+            } else {
+                assertEquals(ReelFight.Outcome.ONGOING, fight.click(landing.phaseStartTick(), landing.phaseStartTick()));
+            }
+            assertEquals(Phase.SURGE, fight.phase());
+        }
+        var landing = tireFish(fight);
+        int shown = tickToTargetCenter(fight, landing);
+        assertEquals(ReelFight.Outcome.ONGOING, fight.click(landing.phaseStartTick(), shown));
+        var second = view(fight);
+        assertEquals(ReelFight.Outcome.CAUGHT, fight.click(second.phaseStartTick(), tickToTargetCenter(fight, second)));
+    }
+
+    @Test
     void commonFishStartAtFullDisplayedStaminaAndTireBeforeTheFirstSurge() {
         ReelFight common = new ReelFight(new Random(27), 0.0f, Rarity.COMMON);
         ReelFight rare = new ReelFight(new Random(27), 0.0f, Rarity.RARE);
@@ -163,7 +249,7 @@ final class ReelFightTest {
         for (int tick = 0; tick < 6; tick++) {
             tick(fight, false);
         }
-        assertFalse(TimingBar.isOnTarget(view(fight).elapsedTicks() - landing.phaseStartTick(), landing.targetStart()));
+        assertFalse(landing.landing().hits(view(fight).elapsedTicks() - landing.phaseStartTick()));
         assertEquals(ReelFight.Outcome.CAUGHT, fight.click(landing.phaseStartTick(), hitTick));
         FishingPackets.View finished = view(fight);
         assertEquals(ReelFight.Outcome.CAUGHT, fight.click(landing.phaseStartTick(), hitTick));
@@ -250,10 +336,19 @@ final class ReelFightTest {
     }
 
     private static int tickToTargetCenter(ReelFight fight, FishingPackets.View landing) {
-        int center = landing.targetStart() + TimingBar.TARGET_WIDTH / 2;
-        for (int tick = 0; tick < center; tick++) {
-            tick(fight, false);
-        }
+        return tickToTargetCenter(fight, landing, landing.landing().starts().get(0));
+    }
+
+    private static int tickToTargetCenter(ReelFight fight, FishingPackets.View landing, int start) {
+        var round = landing.landing();
+        float center = start + round.width() / 2f;
+        int loop = round.outwardTicks() + round.returnTicks();
+        int outbound = Math.round(center * round.outwardTicks() / TimingBar.SWEEP_TICKS);
+        int inbound = loop - Math.round(center * round.returnTicks() / TimingBar.SWEEP_TICKS);
+        int now = view(fight).elapsedTicks() - landing.phaseStartTick();
+        int delta = Math.min(1 + Math.floorMod(outbound - now - 1, loop),
+                1 + Math.floorMod(inbound - now - 1, loop));
+        for (int tick = 0; tick < delta; tick++) tick(fight, false);
         return view(fight).elapsedTicks();
     }
 

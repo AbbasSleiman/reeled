@@ -7,6 +7,7 @@
     "DrawContextMixin",
     "FishTooltipDataMixin",
     "FishingBobberRendererMixin",
+    "CatchCameraMixin",
     "HandledScreenMixin"
   ],
   "injectors": {
