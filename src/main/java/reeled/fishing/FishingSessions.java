@@ -236,6 +236,7 @@ public final class FishingSessions {
             boolean unsteady = cast.grip.sample(cast.player.getX(), cast.player.getY(), cast.player.getZ(),
                     cast.player.isSneaking());
             boolean gripChanged = cast.fight.updateGrip(unsteady);
+            boolean wasFull = cast.fight.isAtFullTension();
             ReelFight.Outcome outcome = cast.fight.tick();
             if (outcome != ReelFight.Outcome.ONGOING) {
                 // Remove ownership before closing the view, damaging the rod, or granting loot.
@@ -249,7 +250,7 @@ public final class FishingSessions {
                 tickReelSound(cast);
                 int viewInterval = cast.fight.phase().isStruggle()
                         ? STRUGGLE_VIEW_INTERVAL_TICKS : LANDING_VIEW_INTERVAL_TICKS;
-                if (++cast.ticksSinceView >= viewInterval || gripChanged || cast.fight.phase() != previousPhase) {
+                if (++cast.ticksSinceView >= viewInterval || gripChanged || wasFull != cast.fight.isAtFullTension() || cast.fight.phase() != previousPhase) {
                     sendView(cast);
                 }
             }

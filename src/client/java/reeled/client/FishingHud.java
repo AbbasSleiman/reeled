@@ -92,6 +92,7 @@ final class FishingHud {
         recoverySurge = false;
         flashedStart = -1;
         FishingLineRenderer.clearLocalLine();
+        RodBend.clear();
     }
 
     private boolean isActive(MinecraftClient client) {
@@ -144,6 +145,7 @@ final class FishingHud {
                 && client.currentScreen == null && client.isWindowFocused() && !client.options.hudHidden;
         if (!client.isPaused()) {
             FishingLineRenderer.tickLocalLine(view.bobberId(), held, view.tension());
+            RodBend.tick(view.bobberId(), view.phase().isStruggle() ? view.tension() : 0);
         }
         if ((held != sentReelHeld || (held && ++ticksSinceReelInput >= FishingPackets.REEL_REFRESH_TICKS))
                 && ClientPlayNetworking.canSend(FishingPackets.REEL_STATE)) {
@@ -229,21 +231,23 @@ final class FishingHud {
     }
 
     private void drawStruggle(DrawContext ctx, MinecraftClient client, float time) {
+        boolean full = view.tension() == FishingPackets.METER_MAX;
         boolean high = view.tension() >= HIGH_TENSION;
         boolean warning = view.phase() == Phase.WARNING;
         boolean surge = view.phase() == Phase.SURGE;
         float fraction = time - animationTicks;
         meter(ctx, 24, "stamina", view.stamina(), previousStamina + fraction * (stamina - previousStamina),
-                88, MINT, time);
-        meter(ctx, 60, "tension", view.tension(), previousTension + fraction * (tension - previousTension),
-                high ? 128 : 108, high ? CORAL : 0xFFCA69, time);
+                88, MINT, time, false);
+        meter(ctx, 60, "tension", view.tension(), full ? FishingPackets.METER_MAX
+                        : previousTension + fraction * (tension - previousTension),
+                high ? 128 : 108, full ? 0xFF4747 : high ? CORAL : 0xFFCA69, time, full);
         // The notch marks the high-tension threshold. Warnings use the live value, independent of interpolation.
         ctx.fill(48, 64, 53, 66, 0xFFFF9A6A);
         ctx.fill(67, 64, 72, 66, 0xFFFF9A6A);
         if (high || warning || surge) {
             art(ctx, 38, 59 + Math.round((float) Math.sin(time * 0.25)), 103, 177, 8, 8);
         }
-        Text hint = switch (view.phase()) {
+        Text hint = full ? Text.translatable("fishing.reeled.release_now") : switch (view.phase()) {
             case WARNING -> Text.translatable("fishing.reeled.warning");
             case SURGE -> Text.translatable(recoverySurge ? "fishing.reeled.recovery" : "fishing.reeled.surge");
             default -> high ? Text.translatable("fishing.reeled.relax")
@@ -262,13 +266,17 @@ final class FishingHud {
     }
 
     private static void meter(DrawContext ctx, int center, String key, int value, float amount,
-                              int u, int color, float time) {
+                              int u, int color, float time, boolean full) {
         label(ctx, Text.translatable("fishing.reeled." + key), center, 27, 32, color);
         art(ctx, center - 12, 36, 88, 0, 24, 108);
         int height = Math.round(100 * amount / FishingPackets.METER_MAX);
         int top = 140 - height;
-        for (int y = top; y < 140; y += 35) {
-            art(ctx, center - 8, y, u, y == top ? 112 : 113, 16, Math.min(35, 140 - y));
+        if (full) {
+            ctx.fillGradient(center - 8, top, center + 8, 140, 0xFFFF4747, 0xFF8B1929);
+        } else {
+            for (int y = top; y < 140; y += 35) {
+                art(ctx, center - 8, y, u, y == top ? 112 : 113, 16, Math.min(35, 140 - y));
+            }
         }
         for (int y = 50; y < 140; y += 10) {
             ctx.fill(center - 8, y, center - 5, y + 1, 0x990F3036);

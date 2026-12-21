@@ -17,6 +17,9 @@ final class ReelFight {
     private static final int WONDROUS_GROUP_SIZE = 3;
     private static final int REEL_INPUT_LEASE_TICKS = 3 * FishingPackets.REEL_REFRESH_TICKS;
     private static final int START_TENSION = 6;
+    private static final int COMMON_SNAP_GRACE_MS = 1000;
+    private static final int SNAP_GRACE_STEP_MS = 120;
+    private static final int TICK_MS = 50;
     private static final int REEL_TENSION_PER_TICK = 1;
     private static final int WARNING_TENSION_PER_TICK = 2;
     private static final int SURGE_TENSION_PER_TICK = 8;
@@ -40,6 +43,8 @@ final class ReelFight {
     private final RandomGenerator random;
     private final float pullStrength;
     private final int startingStamina;
+    private final int snapGraceTicks;
+    private int fullTensionTicks;
     private final int recoveryStamina;
     private Phase phase = Phase.STEADY;
     private int elapsedTicks;
@@ -69,6 +74,7 @@ final class ReelFight {
     ReelFight(RandomGenerator random, float pullStrength, Rarity rarity, RodType rod) {
         this.random = random;
         this.rarity = rarity;
+        snapGraceTicks = snapGraceTicks(rarity);
         this.pullStrength = pullStrength;
         boolean common = rarity == Rarity.COMMON;
         startingStamina = rod.fishStamina(common ? COMMON_START_STAMINA : FishingPackets.METER_MAX);
@@ -147,6 +153,15 @@ final class ReelFight {
         return outcome;
     }
 
+    static int snapGraceTicks(Rarity rarity) {
+        int graceMs = COMMON_SNAP_GRACE_MS - rarity.ordinal() * SNAP_GRACE_STEP_MS;
+        return (graceMs + TICK_MS - 1) / TICK_MS;
+    }
+
+    boolean isAtFullTension() {
+        return tension == FishingPackets.METER_MAX;
+    }
+
     private void tickStruggle() {
         if (reelInputTicks > 0) {
             reelInputTicks--;
@@ -160,18 +175,21 @@ final class ReelFight {
             if (unsteady) {
                 tensionGain += UNSTEADY_EXTRA_TENSION_PER_TICK;
             }
+            boolean alreadyFull = isAtFullTension();
             tension = Math.min(FishingPackets.METER_MAX, tension + tensionGain);
-            if (tension == FishingPackets.METER_MAX) {
+            // Count time after the meter fills, and give the player time to release before snapping.
+            if (alreadyFull && ++fullTensionTicks >= snapGraceTicks) {
                 outcome = Outcome.LINE_SNAPPED;
                 return;
             }
             // Holding through the warning tires the fish faster. Once it surges, holding only strains the line.
-            if (!unsteady && phase != Phase.SURGE) {
+            if (!unsteady && !isAtFullTension() && phase != Phase.SURGE) {
                 int fatigue = phase == Phase.WARNING ? WARNING_FATIGUE_PER_TICK : REEL_FATIGUE_PER_TICK;
                 stamina = Math.max(0, stamina - fatigue);
             }
         } else {
             tension = Math.max(0, tension - RELEASE_TENSION_PER_TICK);
+            fullTensionTicks = 0;
         }
 
         if (stamina == 0) {

@@ -225,6 +225,31 @@ final class ReelFightTest {
     }
 
     @Test
+    void fullTensionGraceUsesRarityAndResetsOnRelease() {
+        assertEquals(20, ReelFight.snapGraceTicks(Rarity.COMMON));
+        assertEquals(16, ReelFight.snapGraceTicks(Rarity.RARE));
+        assertEquals(6, ReelFight.snapGraceTicks(Rarity.WONDROUS));
+        for (Rarity rarity : Rarity.values()) {
+            ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, rarity);
+            fight.updateGrip(true);
+            fillTension(fight);
+            int grace = ReelFight.snapGraceTicks(rarity);
+            for (int i = 1; i < grace; i++) tick(fight, true);
+            tick(fight, false);
+            assertFalse(fight.isAtFullTension());
+            fillTension(fight);
+            for (int i = 1; i < grace; i++) tick(fight, true);
+            fight.setReeling(true);
+            assertEquals(ReelFight.Outcome.LINE_SNAPPED, fight.tick());
+        }
+    }
+
+    private static void fillTension(ReelFight fight) {
+        for (int i = 0; i < 100 && !fight.isAtFullTension(); i++) tick(fight, true);
+        assertTrue(fight.isAtFullTension());
+    }
+
+    @Test
     void ignoringTheWarningAndHoldingThroughTheSurgeSnapsTheLine() {
         ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, Rarity.RARE);
         ReelFight.Outcome outcome = ReelFight.Outcome.ONGOING;
