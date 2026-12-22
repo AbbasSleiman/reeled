@@ -41,8 +41,8 @@ final class FishCatalogTest {
     }
 
     @Test
-    void rosterHasFiftyFiveSpeciesAndSalmonHasNoFoodEffect() {
-        assertEquals(55, FishCatalog.SPECIES.size());
+    void rosterHasNinetyFiveSpeciesAndSalmonHasNoFoodEffect() {
+        assertEquals(95, FishCatalog.SPECIES.size());
         var salmon = FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals("reeled:salmon"))
                 .findFirst().orElseThrow();
         assertNull(salmon.foodOverride().effect());

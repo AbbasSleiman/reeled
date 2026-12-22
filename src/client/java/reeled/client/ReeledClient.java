@@ -2,6 +2,7 @@ package reeled.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import reeled.Reeled;
+import reeled.fishing.FishCatalog;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import reeled.journal.FishJournal;
 import net.minecraft.client.MinecraftClient;
@@ -17,7 +18,9 @@ public final class ReeledClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(FishJournal.OPEN, (client, handler, buf, responseSender) -> {
             Map<String, FishJournal.Record> records = new HashMap<>();
-            int size = Math.min(buf.readVarInt(), 64);
+            int size = buf.readVarInt();
+            // The roster now exceeds 64; validate against the shared catalog rather than truncating records.
+            if (size < 0 || size > FishCatalog.SPECIES.size()) return;
             for (int i = 0; i < size; i++) records.put(buf.readString(128),
                     new FishJournal.Record(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
             client.execute(() -> client.setScreen(new FishJournalScreen(records)));

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:walleye"
+  },
+  "result": "reeled:cooked_walleye",
+  "experience": 0.35,
+  "cookingtime": 600
+}

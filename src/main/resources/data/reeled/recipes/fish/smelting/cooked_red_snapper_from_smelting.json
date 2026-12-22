@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:red_snapper"
+  },
+  "result": "reeled:cooked_red_snapper",
+  "experience": 0.35,
+  "cookingtime": 200
+}

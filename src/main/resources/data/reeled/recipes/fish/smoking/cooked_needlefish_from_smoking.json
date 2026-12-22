@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:needlefish"
+  },
+  "result": "reeled:cooked_needlefish",
+  "experience": 0.35,
+  "cookingtime": 100
+}

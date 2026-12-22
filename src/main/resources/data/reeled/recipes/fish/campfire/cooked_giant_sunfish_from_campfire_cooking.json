@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:giant_sunfish"
+  },
+  "result": "reeled:cooked_giant_sunfish",
+  "experience": 0.35,
+  "cookingtime": 600
+}

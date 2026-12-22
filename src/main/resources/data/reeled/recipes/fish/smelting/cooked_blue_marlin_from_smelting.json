@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:blue_marlin"
+  },
+  "result": "reeled:cooked_blue_marlin",
+  "experience": 0.35,
+  "cookingtime": 200
+}

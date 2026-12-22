@@ -45,7 +45,7 @@ final class PlannedFishTest {
         assertFish("starwhale_calf", Rarity.MYTHIC, Habitat.OCEAN, Habitat.DEEP_OCEAN);
         assertFish("phoenixfin", Rarity.MYTHIC, Habitat.WARM_OCEAN);
         assertFish("the_first_current", Rarity.WONDROUS, Habitat.DEEP_OCEAN);
-        assertEquals(55, FishCatalog.SPECIES.stream().map(FishSpecies::id).distinct().count());
+        assertEquals(95, FishCatalog.SPECIES.stream().map(FishSpecies::id).distinct().count());
     }
 
     @Test

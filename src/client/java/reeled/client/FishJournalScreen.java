@@ -21,16 +21,21 @@ import reeled.fishing.FishSpecies.Bait;
 import reeled.item.ReeledItems;
 import reeled.fishing.FishSpecies.Rarity;
 import reeled.journal.FishJournal;
+import reeled.journal.FishJournalGrid;
 
 /** Each species has one entry, under its rarity. A tier can span several leaves. */
 public final class FishJournalScreen extends Screen {
     private static final Identifier BOOK = new Identifier("reeled", "textures/gui/journal_book.png");
     private static final Identifier ART = new Identifier("reeled", "textures/gui/journal_details.png");
     private static final int INK = 0x523425, TEAL = 0x155453;
+    private static final int GRID_PREVIOUS = -2, GRID_NEXT = -3;
     private record Leaf(Rarity rarity, List<FishSpecies> fish) {}
     private final List<Leaf> leaves = new ArrayList<>();
     private final Map<String, FishJournal.Record> records;
     private final Map<Rarity, Integer> speciesCounts = new EnumMap<>(Rarity.class);
+    private final FishJournalGrid grid = new FishJournalGrid(FishCatalog.SPECIES);
+    private final Map<String, Integer> detailSpreads = new HashMap<>();
+    private int gridPage;
     private boolean baitsTab;
     private record SpriteSize(int width, int height) {}
     private final Map<Identifier, SpriteSize> staticTextures = new HashMap<>();
@@ -46,7 +51,10 @@ public final class FishJournalScreen extends Screen {
             var fish = FishCatalog.SPECIES.stream().filter(species -> species.rarity() == rarity).toList();
             speciesCounts.put(rarity, fish.size());
             for (int i = 0; i < fish.size(); i += 2) {
-                leaves.add(new Leaf(rarity, fish.subList(i, Math.min(i + 2, fish.size()))));
+                var entries = fish.subList(i, Math.min(i + 2, fish.size()));
+                int targetSpread = 1 + leaves.size() / 2;
+                entries.forEach(species -> detailSpreads.put(species.id(), targetSpread));
+                leaves.add(new Leaf(rarity, entries));
             }
         }
     }
@@ -149,28 +157,35 @@ public final class FishJournalScreen extends Screen {
     private void overview(DrawContext ctx, int mx, int my) {
         heading(ctx, 81, title, false);
         heading(ctx, 227, Text.translatable("journal.reeled.rarities"), true);
-        // Keep the expanded index inside the left leaf and use the same order for the detail links.
-        boolean expanded = FishCatalog.SPECIES.size() > 36;
-        int columns = expanded ? 8 : 6;
-        int cellSize = expanded ? 12 : 16;
-        int pitch = expanded ? 14 : 18;
+        // Four by four large cells; arrows update only this grid, retaining the book's detail navigation.
+        int columns = 4;
+        int cellSize = 24;
+        int pitch = 28;
         int slot = 0;
-        for (int i = 0; i < leaves.size(); i++) {
-            for (FishSpecies species : leaves.get(i).fish()) {
-                int x = 28 + pitch * (slot % columns), y = 37 + pitch * (slot / columns);
-                if (link(mx, my, x, y, cellSize, cellSize, 1 + i / 2)) {
-                    ctx.fill(x - 1, y - 1, x + cellSize + 1, y + cellSize + 1, 0xffb75c35);
-                    hint = found(species) ? name(species) : habitatHint(species);
-                }
-                var matrices = ctx.getMatrices();
-                matrices.push();
-                matrices.translate(x, y, 0);
-                matrices.scale(cellSize / 24f, cellSize / 24f, 1);
-                specimen(ctx, species, 0, 0, 1);
-                matrices.pop();
-                slot++;
+        for (FishSpecies species : grid.page(gridPage)) {
+            int x = 26 + pitch * (slot % columns), y = 35 + pitch * (slot / columns);
+            if (link(mx, my, x, y, cellSize, cellSize, detailSpreads.get(species.id()))) {
+                ctx.fill(x - 1, y - 1, x + cellSize + 1, y + cellSize + 1, 0xffb75c35);
+                hint = found(species) ? name(species) : habitatHint(species);
             }
+            var matrices = ctx.getMatrices();
+            matrices.push();
+            matrices.translate(x, y, 0);
+            matrices.scale(cellSize / 24f, cellSize / 24f, 1);
+            specimen(ctx, species, 0, 0, 1);
+            matrices.pop();
+            slot++;
         }
+        if (gridPage > 0) {
+            boolean back = link(mx, my, 22, 169, 24, 16, GRID_PREVIOUS);
+            art(ctx, 22, 169, 54, back ? 70 : 50, 24, 16);
+        }
+        if (gridPage + 1 < grid.pageCount()) {
+            boolean next = link(mx, my, 111, 169, 24, 16, GRID_NEXT);
+            art(ctx, 111, 169, 80, next ? 70 : 50, 24, 16);
+        }
+        label(ctx, Text.translatable("journal.reeled.grid_page", gridPage + 1, grid.pageCount()),
+                81, 173, 59, INK);
         var fish = FishCatalog.SPECIES;
         label(ctx, Text.translatable("journal.reeled.progress", fish.stream().filter(this::found).count(), fish.size()),
                 81, 149, 110, TEAL);
@@ -261,7 +276,7 @@ public final class FishJournalScreen extends Screen {
             boolean home = link(mx, my, 111, 169, 23, 16, 0);
             art(ctx, 111, 169, home ? 134 : 108, 50, 23, 16);
         }
-        if (!baitsTab && spread < last()) {
+        if (!baitsTab && spread > 0 && spread < last()) {
             boolean next = link(mx, my, 262, 169, 24, 16, spread + 1);
             art(ctx, 262, 169, 80, next ? 70 : 50, 24, 16);
         }
@@ -278,12 +293,21 @@ public final class FishJournalScreen extends Screen {
         hover = -1;
     }
 
+    private void turnGrid(int target) {
+        gridPage = grid.clampPage(target);
+        hover = -1;
+    }
+
     @Override public boolean mouseClicked(double x, double y, int button) {
         int mx = (int) x - (width - 308) / 2;
         int my = (int) y - (height - 212) / 2;
         if (button == 0 && (contains(mx, my, 26, 190, 54, 14) || contains(mx, my, 83, 190, 54, 14))) {
             baitsTab = mx >= 83;
             hover = -1;
+            return true;
+        }
+        if (button == 0 && !baitsTab && spread == 0 && (hover == GRID_PREVIOUS || hover == GRID_NEXT)) {
+            turnGrid(gridPage + (hover == GRID_PREVIOUS ? -1 : 1));
             return true;
         }
         if (button == 0 && !baitsTab && hover >= 0) {
@@ -306,9 +330,16 @@ public final class FishJournalScreen extends Screen {
             baitsTab = false;
         }
         switch (key) {
-            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_PAGE_UP -> turn(spread - 1);
-            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_PAGE_DOWN -> turn(spread + 1);
-            case GLFW.GLFW_KEY_HOME -> turn(0);
+            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_PAGE_UP -> {
+                if (spread == 0) turnGrid(gridPage - 1); else turn(spread - 1);
+            }
+            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_PAGE_DOWN -> {
+                if (spread == 0) turnGrid(gridPage + 1); else turn(spread + 1);
+            }
+            case GLFW.GLFW_KEY_HOME -> {
+                turn(0);
+                turnGrid(0);
+            }
             default -> { return super.keyPressed(key, scan, modifiers); }
         }
         return true;

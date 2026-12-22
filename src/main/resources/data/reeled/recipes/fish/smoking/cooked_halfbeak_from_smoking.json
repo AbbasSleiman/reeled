@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:halfbeak"
+  },
+  "result": "reeled:cooked_halfbeak",
+  "experience": 0.35,
+  "cookingtime": 100
+}

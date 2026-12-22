@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:lionfish"
+  },
+  "result": "reeled:cooked_lionfish",
+  "experience": 0.35,
+  "cookingtime": 200
+}

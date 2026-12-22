@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:goby"
+  },
+  "result": "reeled:cooked_goby",
+  "experience": 0.35,
+  "cookingtime": 600
+}

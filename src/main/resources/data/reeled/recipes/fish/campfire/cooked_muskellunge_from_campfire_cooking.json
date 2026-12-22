@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:muskellunge"
+  },
+  "result": "reeled:cooked_muskellunge",
+  "experience": 0.35,
+  "cookingtime": 600
+}

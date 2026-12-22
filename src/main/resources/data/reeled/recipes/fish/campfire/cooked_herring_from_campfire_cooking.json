@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:herring"
+  },
+  "result": "reeled:cooked_herring",
+  "experience": 0.35,
+  "cookingtime": 600
+}

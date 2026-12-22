@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:giant_mekong_catfish"
+  },
+  "result": "reeled:cooked_giant_mekong_catfish",
+  "experience": 0.35,
+  "cookingtime": 600
+}

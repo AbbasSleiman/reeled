@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:zander"
+  },
+  "result": "reeled:cooked_zander",
+  "experience": 0.35,
+  "cookingtime": 100
+}

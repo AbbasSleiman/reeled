@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:sculpin"
+  },
+  "result": "reeled:cooked_sculpin",
+  "experience": 0.35,
+  "cookingtime": 100
+}

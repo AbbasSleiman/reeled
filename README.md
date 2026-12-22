@@ -81,7 +81,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.5.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.6.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -131,4 +131,6 @@ The author identity, project links, and Reeled license have not been chosen, so 
 - [Yarn mapping documentation](https://maven.fabricmc.net/docs/yarn-1.20.1+build.10/)
 - [Loom 1.6's Gradle 8.6 wrapper configuration](https://github.com/FabricMC/fabric-loom/blob/1.6/gradle/wrapper/gradle-wrapper.properties)
 
-The catalog now includes 55 species. The ten added Rare fish cook in a furnace, smoker, or campfire; the fourteen added Epic and higher fish have no cooking forms. Species eligibility remains habitat-aware and accepts the existing natural baits. Legendary, Mythic, and Wondrous additions use their supplied animated sprites and static journal silhouettes. Rare and Epic additions without supplied textures share existing fish artwork until their sprites are provided.
+The catalog now includes 95 species. The ten added Rare fish cook in a furnace, smoker, or campfire; the fourteen added Epic and higher fish have no cooking forms. Species eligibility remains habitat-aware and accepts the existing natural baits. Legendary, Mythic, and Wondrous additions use their supplied animated sprites and static journal silhouettes. Rare and Epic additions without supplied textures share existing fish artwork until their sprites are provided.
+
+The journal overview keeps a large 4-by-4 grid. Use its arrows (or Left/Right and Page Up/Page Down) to browse 16 fish at a time. Click a fish for its existing record view; returning to the overview keeps your grid page. The newest 40 fish share overlapping freshwater or ocean habitats and use the existing natural baits, food rules, and cooking methods. Pending artwork can be added directly as `textures/item/fish/raw/raw_<fish>.png` and `textures/item/fish/cooked/cooked_<fish>.png` under `assets/reeled/`. Missing PNGs currently use Minecraft's missing-texture visual; they do not prevent item registration or fishing.

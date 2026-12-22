@@ -22,7 +22,7 @@ final class NaturalBaitTest {
                     return bound - 1;
                 }
             }).orElseThrow();
-            assertEquals("reeled:the_first_current", fish.id());
+            assertEquals("reeled:giant_sunfish", fish.id());
             for (int seed = 0; seed < 100; seed++) {
                 assertTrue(FishCatalog.select(Habitat.RIVER, bait, new Random(seed)).orElseThrow()
                         .habitats().contains(Habitat.RIVER));

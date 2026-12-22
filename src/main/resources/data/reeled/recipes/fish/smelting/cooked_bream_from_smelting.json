@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:bream"
+  },
+  "result": "reeled:cooked_bream",
+  "experience": 0.35,
+  "cookingtime": 200
+}

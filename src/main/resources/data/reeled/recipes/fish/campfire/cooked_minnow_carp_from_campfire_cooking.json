@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:minnow_carp"
+  },
+  "result": "reeled:cooked_minnow_carp",
+  "experience": 0.35,
+  "cookingtime": 600
+}

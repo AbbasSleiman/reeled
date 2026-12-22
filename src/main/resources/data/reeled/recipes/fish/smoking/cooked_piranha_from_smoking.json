@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:piranha"
+  },
+  "result": "reeled:cooked_piranha",
+  "experience": 0.35,
+  "cookingtime": 100
+}
