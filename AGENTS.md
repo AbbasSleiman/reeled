@@ -49,8 +49,9 @@ Use documentation and examples for the exact selected versions. Verify unfamilia
 - First playable target: 10 species, three rod tiers, a few baits, one fishing workbench, a personal journal, and a new fishing mechanic. Prove the mechanic with placeholders first; plan the interaction with the user when implementation starts.
 - Fish initially exist as caught items with custom visuals; swimming world entities are outside the initial scope.
 - The starter item prototype uses Minnow, Salmon, Catfish, and Moon Jelly, with Worm as the first bait. Species define their habitat, bait preference, and food value. Each catch keeps its own length and weight.
-- Common, Uncommon, and Rare fish can stack and are edible. Some fish have food effects. Tropical Fish and Pufferfish follow vanilla cooking restrictions. Epic through Wondrous fish are individual collection catches. Preserve each fish's measurements when implementing stacks that can combine different specimens.
+- Common and Uncommon fish can stack and are edible. Rare fish are edible individual catches with a stack limit of one. Some fish have food effects. Tropical Fish and Pufferfish follow vanilla cooking restrictions. Epic through Wondrous fish are individual collection catches. Preserve each fish's measurements when implementing stacks that can combine different specimens.
 - Abyssal Lanternfish and Stormfin are Legendary collection catches. Worldroot Koi is a Wondrous collection catch.
+- The current catalog contains 55 species, including the planned ten Rare, five Epic, five Legendary, three Mythic, and one Wondrous additions. The ten new Rare fish use 3 hunger and 0.3 saturation modifier raw, plus the existing cooked food bonuses. All current species accept natural bait. Mythical species use existing water habitats; there are no new sky or lava fishing conditions. Habitat and bait determine eligibility before catch weights are applied.
 - Aim for a cozy style with its own identity; matching vanilla's style is not a requirement.
 - The user has substantial Fabric modding experience. Comments should focus on general logic and design decisions rather than programming fundamentals.
 
@@ -123,6 +124,10 @@ Design gameplay to work in singleplayer and on dedicated servers.
 - Separate gameplay state, balancing settings, and presentation resources according to their purpose.
 - Use translation keys for player-facing text and stable namespaced identifiers for resources.
 - Keep resource paths and registration consistent with `reeled` and the selected platform's conventions.
+- Organize item models and textures by family: `item/fish/raw`, `item/fish/cooked`, `item/fish/special`, `item/bait` (including bug nets), `item/rods` (including rod materials), and `item/journal`. Use `special` for collection fish without ordinary edible raw/cooked registrations; rarity remains code metadata, never a runtime folder. Keep existing texture sharing and item IDs unchanged. `ItemResourceModels` maps stable item model IDs to nested model paths on the client; update it when adding an item family.
+- Place fish cooking recipes in `data/reeled/recipes/fish/smelting`, `fish/smoking`, or `fish/campfire` according to recipe type, and crafting recipes in `recipes/equipment`. Recipe IDs include these relative folders; update any callers when moving them, while preserving ingredient/result item IDs and gameplay values.
+- Keep bobber textures in `textures/entity/bobber`, GUI textures in `textures/gui`, and audio in `sounds/fishing`. Keep languages and Minecraft namespace overrides in their existing standard roots.
+- Keep editable GIF animation sources in `art-references/animations/fish/`, outside runtime resources. Preserve artwork; Minecraft animated textures use PNG sprite sheets with adjacent `.png.mcmeta` files. Keep static PNGs for journal silhouettes alongside the corresponding runtime fish textures.
 - Prefer existing Minecraft assets while proving a mechanic unless custom assets are part of the requested work.
 - Validate external definitions when loaded. Report actionable errors with the affected identifier or setting.
 - Make the behavior of invalid or missing data explicit: use a safe default when appropriate, and fail clearly when continuing would make the feature incorrect.

@@ -1,12 +1,15 @@
 package reeled.client;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.texture.NativeImage;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
@@ -29,6 +32,8 @@ public final class FishJournalScreen extends Screen {
     private final Map<String, FishJournal.Record> records;
     private final Map<Rarity, Integer> speciesCounts = new EnumMap<>(Rarity.class);
     private boolean baitsTab;
+    private record SpriteSize(int width, int height) {}
+    private final Map<Identifier, SpriteSize> staticTextures = new HashMap<>();
     private int spread;
     private int hover = -1;
     private Text hint;
@@ -86,7 +91,8 @@ public final class FishJournalScreen extends Screen {
         boolean known = found(fish);
         art(ctx, x, y, known ? 0 : size, scale == 1 ? 50 : 0, size, size);
         Identifier id = new Identifier(fish.id());
-        String prefix = id.getNamespace().equals("reeled") && fish.foodOverride() != null ? "raw_" : "";
+        String prefix = id.getNamespace().equals("reeled")
+                ? (fish.foodOverride() == null ? "fish/special/" : "fish/raw/raw_") : "";
         Identifier texture = new Identifier(id.getNamespace(), "textures/item/" + prefix + id.getPath() + ".png");
         var m = ctx.getMatrices();
         m.push();
@@ -98,10 +104,32 @@ public final class FishJournalScreen extends Screen {
         } else {
             // Undiscovered fish use the static source texture for a steady silhouette.
             if (!known) ctx.setShaderColor(0, 0, 0, 1);
-            ctx.drawTexture(texture, 0, 0, 0, 0, 16, 16, 16, 16);
+            SpriteSize dimensions = staticTextures.computeIfAbsent(texture, this::textureSize);
+            if (dimensions.width() > 0) {
+                // Scale the whole source sprite: upper tiers use 32px art, starter fish use 16px.
+                ctx.drawTexture(texture, 0, 0, 16, 16, 0, 0,
+                        dimensions.width(), dimensions.height(), dimensions.width(), dimensions.height());
+            } else {
+                // A shared texture comes from the item model when the species has no dedicated sprite.
+                var sprite = client.getItemRenderer().getModel(new ItemStack(Registries.ITEM.get(id)), null, null, 0)
+                        .getParticleSprite();
+                ctx.drawSprite(0, 0, 0, 16, 16, sprite);
+            }
             if (!known) ctx.setShaderColor(1, 1, 1, 1);
         }
         m.pop();
+    }
+
+    private SpriteSize textureSize(Identifier texture) {
+        var resource = client.getResourceManager().getResource(texture);
+        if (resource.isPresent()) {
+            try (var input = resource.get().getInputStream(); var image = NativeImage.read(input)) {
+                return new SpriteSize(image.getWidth(), image.getHeight());
+            } catch (IOException exception) {
+                // An unreadable or absent silhouette can still use the item's atlas sprite.
+            }
+        }
+        return new SpriteSize(0, 0);
     }
 
     private boolean link(int mx, int my, int x, int y, int w, int h, int target) {
@@ -121,16 +149,25 @@ public final class FishJournalScreen extends Screen {
     private void overview(DrawContext ctx, int mx, int my) {
         heading(ctx, 81, title, false);
         heading(ctx, 227, Text.translatable("journal.reeled.rarities"), true);
-        // Use the same page order for the index and its links to the detailed entries.
+        // Keep the expanded index inside the left leaf and use the same order for the detail links.
+        boolean expanded = FishCatalog.SPECIES.size() > 36;
+        int columns = expanded ? 8 : 6;
+        int cellSize = expanded ? 12 : 16;
+        int pitch = expanded ? 14 : 18;
         int slot = 0;
         for (int i = 0; i < leaves.size(); i++) {
             for (FishSpecies species : leaves.get(i).fish()) {
-                int x = 27 + 28 * (slot % 4), y = 37 + 27 * (slot / 4);
-                if (link(mx, my, x, y, 24, 24, 1 + i / 2)) {
-                    ctx.fill(x - 1, y - 1, x + 25, y + 25, 0xffb75c35);
+                int x = 28 + pitch * (slot % columns), y = 37 + pitch * (slot / columns);
+                if (link(mx, my, x, y, cellSize, cellSize, 1 + i / 2)) {
+                    ctx.fill(x - 1, y - 1, x + cellSize + 1, y + cellSize + 1, 0xffb75c35);
                     hint = found(species) ? name(species) : habitatHint(species);
                 }
-                specimen(ctx, species, x, y, 1);
+                var matrices = ctx.getMatrices();
+                matrices.push();
+                matrices.translate(x, y, 0);
+                matrices.scale(cellSize / 24f, cellSize / 24f, 1);
+                specimen(ctx, species, 0, 0, 1);
+                matrices.pop();
                 slot++;
             }
         }

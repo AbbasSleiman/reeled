@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:giant_oarfish"
+  },
+  "result": "reeled:cooked_giant_oarfish",
+  "experience": 0.35,
+  "cookingtime": 100
+}

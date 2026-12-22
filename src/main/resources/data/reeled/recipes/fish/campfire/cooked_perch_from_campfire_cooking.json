@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:perch"
+  },
+  "result": "reeled:cooked_perch",
+  "experience": 0.35,
+  "cookingtime": 600
+}

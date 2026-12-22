@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "reeled:item/fish/special/leviathan_fry_animated"
+  },
+  "parent": "minecraft:item/generated"
+}

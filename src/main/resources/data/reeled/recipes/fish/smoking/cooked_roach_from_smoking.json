@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:roach"
+  },
+  "result": "reeled:cooked_roach",
+  "experience": 0.35,
+  "cookingtime": 100
+}

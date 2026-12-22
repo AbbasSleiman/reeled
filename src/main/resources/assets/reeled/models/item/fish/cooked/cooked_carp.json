@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "reeled:item/fish/cooked/cooked_carp"
+  }
+}

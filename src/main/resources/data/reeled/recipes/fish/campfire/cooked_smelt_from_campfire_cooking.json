@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:smelt"
+  },
+  "result": "reeled:cooked_smelt",
+  "experience": 0.35,
+  "cookingtime": 600
+}

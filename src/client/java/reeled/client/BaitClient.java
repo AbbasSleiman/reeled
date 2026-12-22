@@ -36,7 +36,7 @@ public final class BaitClient {
     static void register() {
         HandledScreens.register(RodBaitMenu.TYPE, BaitScreen::new);
         for (Bait bait : Bait.values()) {
-            SPRITES.put(bait, new Identifier(Reeled.MOD_ID, "textures/item/" + bait.id() + ".png"));
+            SPRITES.put(bait, new Identifier(Reeled.MOD_ID, "textures/item/bait/" + bait.id() + ".png"));
             HOOK_BAIT.put(bait, new ItemStack(ReeledItems.bait(bait)));
         }
         KeyBinding baitKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.reeled.rod_bait",

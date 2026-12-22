@@ -22,6 +22,7 @@ public final class ReeledClient implements ClientModInitializer {
                     new FishJournal.Record(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
             client.execute(() -> client.setScreen(new FishJournalScreen(records)));
         });
+        ItemResourceModels.register();
         RodVisuals.register();
         BaitClient.register();
         new BugNetHud().register();

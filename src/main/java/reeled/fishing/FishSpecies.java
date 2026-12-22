@@ -27,7 +27,7 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
     }
 
     public enum Rarity {
-        COMMON(1800, 64), UNCOMMON(350, 64), RARE(120, 64), EPIC(10, 1),
+        COMMON(1800, 64), UNCOMMON(350, 64), RARE(120, 1), EPIC(10, 1),
         LEGENDARY(4, 1), MYTHIC(2, 1), WONDROUS(1, 1);
 
         private final int catchWeight;

@@ -12,7 +12,7 @@ final class RarityGlints {
     private RarityGlints() {}
 
     static boolean animated(Rarity rarity) {
-        return rarity == Rarity.LEGENDARY || rarity == Rarity.WONDROUS;
+        return rarity == Rarity.LEGENDARY || rarity == Rarity.MYTHIC || rarity == Rarity.WONDROUS;
     }
 
     static void draw(DrawContext context, int x, int y, int width, int height, int z, Rarity rarity) {

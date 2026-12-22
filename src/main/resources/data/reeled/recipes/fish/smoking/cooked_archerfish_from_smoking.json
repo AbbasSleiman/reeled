@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:archerfish"
+  },
+  "result": "reeled:cooked_archerfish",
+  "experience": 0.35,
+  "cookingtime": 100
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:chub"
+  },
+  "result": "reeled:cooked_chub",
+  "experience": 0.35,
+  "cookingtime": 600
+}

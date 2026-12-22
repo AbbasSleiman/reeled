@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:electric_eel"
+  },
+  "result": "reeled:cooked_electric_eel",
+  "experience": 0.35,
+  "cookingtime": 100
+}

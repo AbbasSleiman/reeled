@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:sturgeon"
+  },
+  "result": "reeled:cooked_sturgeon",
+  "experience": 0.35,
+  "cookingtime": 200
+}

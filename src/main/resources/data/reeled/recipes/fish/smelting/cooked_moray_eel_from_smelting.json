@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:moray_eel"
+  },
+  "result": "reeled:cooked_moray_eel",
+  "experience": 0.35,
+  "cookingtime": 200
+}

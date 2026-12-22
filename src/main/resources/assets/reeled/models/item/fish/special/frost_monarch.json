@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "reeled:item/fish/special/frost_monarch_animated"
+  },
+  "parent": "minecraft:item/generated"
+}

@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "reeled:item/fish/special/starwhale_calf_animated"
+  },
+  "parent": "minecraft:item/generated"
+}

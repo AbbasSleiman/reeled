@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "reeled:item/fish/special/sunscale_animated"
+  },
+  "parent": "minecraft:item/generated"
+}

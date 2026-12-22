@@ -46,7 +46,7 @@ Cook eligible catches in a furnace, smoker, or campfire. Tropical Fish and Puffe
 
 Common fish are more likely to bite where they live, tend to be smaller, and tire sooner. Large Common catches are still possible.
 
-Common, Uncommon, and Rare catches of the same species can stack across different measurements. The tooltip shows the stack's total weight, and the fish keep their individual measurements when separated. Unmeasured fish stack with other unmeasured fish. Epic and higher catches have a stack limit of one.
+Common and Uncommon catches of the same species can stack across different measurements. Rare catches are edible individual fish with a stack limit of one. The tooltip shows the stack's total weight, and the fish keep their individual measurements when separated. Unmeasured fish stack with other unmeasured fish. Epic and higher catches are inedible collection fish with a stack limit of one.
 
 Hold **Shift** over a fish to see habitat, bait, and food effects. Epic tooltips have an animated frame. To use custom Epic corner art, add a transparent 16×16 PNG at `src/main/resources/assets/reeled/textures/gui/tooltip/epic_corners.png`. Lay out four 8×8 sprites in top-left, top-right, bottom-left, and bottom-right order.
 
@@ -81,7 +81,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.2.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.5.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -130,3 +130,5 @@ The author identity, project links, and Reeled license have not been chosen, so 
 - [Fabric API artifacts for 1.20.1](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.92.13+1.20.1/)
 - [Yarn mapping documentation](https://maven.fabricmc.net/docs/yarn-1.20.1+build.10/)
 - [Loom 1.6's Gradle 8.6 wrapper configuration](https://github.com/FabricMC/fabric-loom/blob/1.6/gradle/wrapper/gradle-wrapper.properties)
+
+The catalog now includes 55 species. The ten added Rare fish cook in a furnace, smoker, or campfire; the fourteen added Epic and higher fish have no cooking forms. Species eligibility remains habitat-aware and accepts the existing natural baits. Legendary, Mythic, and Wondrous additions use their supplied animated sprites and static journal silhouettes. Rare and Epic additions without supplied textures share existing fish artwork until their sprites are provided.

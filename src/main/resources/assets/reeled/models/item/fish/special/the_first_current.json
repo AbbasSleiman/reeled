@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "reeled:item/fish/special/the_first_current_animated"
+  },
+  "parent": "minecraft:item/generated"
+}

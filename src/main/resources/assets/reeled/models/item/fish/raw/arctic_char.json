@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "reeled:item/fish/raw/raw_brook_trout"
+  },
+  "parent": "minecraft:item/generated"
+}

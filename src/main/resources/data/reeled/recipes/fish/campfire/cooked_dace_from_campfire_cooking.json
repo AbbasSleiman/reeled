@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "reeled:dace"
+  },
+  "result": "reeled:cooked_dace",
+  "experience": 0.35,
+  "cookingtime": 600
+}
