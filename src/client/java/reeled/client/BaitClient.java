@@ -3,6 +3,8 @@ package reeled.client;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -16,6 +18,8 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.projectile.FishingBobberEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 import java.util.EnumMap;
@@ -25,11 +29,13 @@ import reeled.item.ReeledItems;
 import reeled.item.ReeledRodItem;
 import reeled.rod.RodBait;
 import reeled.rod.RodBaitMenu;
+import reeled.fishing.FishingPackets;
 
 /** Opens the bait menu and draws the rod's bait badge and the Worm hanging on the hook. */
 public final class BaitClient {
     private static final EnumMap<Bait, Identifier> SPRITES = new EnumMap<>(Bait.class);
     private static final EnumMap<Bait, ItemStack> HOOK_BAIT = new EnumMap<>(Bait.class);
+    private static Hand unbaitedHand;
 
     private BaitClient() {}
 
@@ -41,7 +47,23 @@ public final class BaitClient {
         }
         KeyBinding baitKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.reeled.rod_bait",
                 InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.reeled"));
+        // A server-confirmed empty cast starts a reminder with no action-bar timeout.
+        ClientPlayNetworking.registerGlobalReceiver(FishingPackets.BAIT_REQUIRED, (client, handler, buffer, sender) -> {
+            Hand hand = buffer.readBoolean() ? Hand.MAIN_HAND : Hand.OFF_HAND;
+            client.execute(() -> {
+                if (client.getNetworkHandler() == handler && client.player != null) unbaitedHand = hand;
+            });
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> unbaitedHand = null);
+        HudRenderCallback.EVENT.register((context, tickDelta) -> drawBaitReminder(context, baitKey));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (unbaitedHand != null && (client.player == null || !client.player.isAlive()
+                    || hasLoadedBait(client.player.getStackInHand(unbaitedHand))
+                    // Loading in the menu also covers an off-hand rod moved to the main hand for baiting.
+                    || (client.currentScreen instanceof BaitScreen screen
+                    && screen.getScreenHandler().getSlot(0).hasStack()))) {
+                unbaitedHand = null;
+            }
             while (baitKey.wasPressed()) {
                 if (client.currentScreen == null && client.player != null && client.player.fishHook == null
                         && ReeledRodItem.isSupported(client.player.getMainHandStack())
@@ -50,6 +72,21 @@ public final class BaitClient {
                 }
             }
         });
+    }
+
+    /** Keeps the reminder until the player readies a baited rod in the hand that cast empty. */
+    private static boolean hasLoadedBait(ItemStack stack) {
+        return ReeledRodItem.isSupported(stack) && !RodBait.read(stack).isEmpty();
+    }
+
+    /** Shows the configured bait key above the survival HUD, including the need to reel in first. */
+    private static void drawBaitReminder(DrawContext context, KeyBinding baitKey) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (unbaitedHand == null || client.player == null || client.options.hudHidden || client.currentScreen != null) return;
+        Text text = Text.translatable(client.player.fishHook == null
+                ? "hud.reeled.load_bait" : "hud.reeled.load_bait_reel", baitKey.getBoundKeyLocalizedText());
+        int x = (context.getScaledWindowWidth() - client.textRenderer.getWidth(text)) / 2;
+        context.drawTextWithShadow(client.textRenderer, text, x, context.getScaledWindowHeight() - 75, 0xffd27f);
     }
 
     public static void drawBadge(DrawContext context, TextRenderer font, ItemStack rod, int x, int y) {

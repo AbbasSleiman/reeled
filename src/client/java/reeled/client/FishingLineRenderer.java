@@ -73,12 +73,12 @@ public final class FishingLineRenderer {
         Vec3d previous = curve.point(0.0);
         Vec3d center = curve.point(1.0 / SEGMENTS);
         Section last = section(previous, center.subtract(previous), camera, Vec3d.ZERO,
-                threadColor(palette, 0.0, glintPosition, tightness));
+                threadColor(palette, 0.0, glintPosition, tightness), palette.width());
         for (int segment = 1; segment <= SEGMENTS; segment++) {
             double progress = (double) segment / SEGMENTS;
             Vec3d next = segment == SEGMENTS ? center : curve.point((double) (segment + 1) / SEGMENTS);
             Section current = section(center, next.subtract(previous), camera, last.side(),
-                    threadColor(palette, progress, glintPosition, tightness));
+                    threadColor(palette, progress, glintPosition, tightness), palette.width());
             drawSegment(buffer, entry, light, last, current, palette.edge());
             last = current;
             previous = center;
@@ -86,7 +86,7 @@ public final class FishingLineRenderer {
         }
     }
 
-    private static Section section(Vec3d center, Vec3d tangent, Vec3d camera, Vec3d previousSide, int color) {
+    private static Section section(Vec3d center, Vec3d tangent, Vec3d camera, Vec3d previousSide, int color, float width) {
         Vec3d towardCamera = camera.subtract(center);
         Vec3d side = tangent.crossProduct(towardCamera);
         if (side.lengthSquared() < SMALL_VECTOR_SQUARED) {
@@ -97,7 +97,7 @@ public final class FishingLineRenderer {
             }
         }
         double halfWidth = MathHelper.clamp(towardCamera.length() * WIDTH_PER_CAMERA_BLOCK,
-                MIN_HALF_WIDTH, MAX_HALF_WIDTH);
+                MIN_HALF_WIDTH, MAX_HALF_WIDTH) * width;
         side = side.normalize().multiply(side.dotProduct(previousSide) < 0.0 ? -halfWidth : halfWidth);
         return new Section(center.subtract(side), center, center.add(side), side, color);
     }

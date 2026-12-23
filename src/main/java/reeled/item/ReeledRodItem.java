@@ -29,13 +29,10 @@ public final class ReeledRodItem extends FishingRodItem {
 
     @Override
     public void appendTooltip(ItemStack stack, World world, List<Text> tooltip, TooltipContext context) {
-        if (type == RodType.IRON) {
-            tooltip.add(Text.translatable(getTranslationKey() + ".bonus", type.staminaReductionPercent())
+        if (type.staminaReductionPercent() > 0) {
+            tooltip.add(Text.translatable("item.reeled.rod.strength_bonus", type.staminaReductionPercent())
                     .formatted(Formatting.GRAY));
-        } else {
-            tooltip.add(Text.translatable("item.reeled.rod.habitat_bonus", RodType.HABITAT_BONUS_PERCENT)
-                    .formatted(Formatting.GRAY));
-            tooltip.add(Text.translatable(getTranslationKey() + ".habitat").formatted(Formatting.GRAY));
+
         }
     }
 }

@@ -6,20 +6,20 @@ Read [AGENTS.md](AGENTS.md) for the agreed feature direction and coding principl
 
 ## Fishing rods
 
-The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to load bait before casting. The rod icon shows the loaded bait and count. Bait goes in the rod and is spent on a successful landing.
+The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to load bait before casting. The rod icon shows the loaded bait and count. Casting without bait shows a persistent reminder above the HUD until bait is loaded in the bait menu or a baited rod is ready in that hand; it shows your configured bait key and reminds you to reel in first. Bait goes in the rod and is spent on a successful landing.
 
 | Rod | Recipe | Effect |
 | --- | --- | --- |
 | Iron Fishing Rod | Use the vanilla three-stick/two-string shape, adding two iron nuggets in the top-left and top-middle slots. | 128 durability and up to 10% less fish stamina. |
-| Rainforest Rod | Vanilla rod, jungle log, and vine. | Improves catches in forest waters and inland jungle waters. |
-| Riverwood Rod | Vanilla rod, oak log, and clay ball. | Improves catches in rivers and frozen rivers. |
-| Deepwater Rod | Vanilla rod, prismarine shard, and ink sac. | Improves catches in deep oceans. |
+| Copper Fishing Rod | Three sticks, two strings, and two copper ingots in the top-left and top-middle slots. | 128 durability and 12% less fish stamina. |
+| Gold Fishing Rod | Three sticks, two strings, and two gold ingots in the top-left and top-middle slots. | 128 durability and 15% less fish stamina. |
+| Diamond Fishing Rod | Three sticks, two strings, and two diamonds in the top-left and top-middle slots. | 128 durability and 20% less fish stamina. |
+| Netherite Fishing Rod | Three Blaze Rods diagonally, one Netherite Ingot in the top-left slot, and two Gold Nuggets in the usual string slots. | 128 durability and 25% less fish stamina. |
 
-Each specialty rod adds 15% to the selection weight of eligible Uncommon-or-rarer fish in its matching waters. Species eligibility still follows the water habitat and the bait.
-
+All normal rods share the same catch eligibility and rarity weights. Their strength bonus only reduces fish stamina.
 ## Try the fishing prototype
 
-1. Load bait into the fishing rod before casting. In Survival, left-click dirt, grass, mud, or lily pads with a bug net to scoop bait. The Wooden Bug Net takes 0.5 seconds. A bar above the hotbar tracks the scoop. Pick up bait where it drops from the target block. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after about two to four seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
+1. Load bait into the fishing rod before casting. In Survival, left-click dirt, grass, mud, or lily pads with a bug net to scoop bait. The Wooden Bug Net takes 1 second and gives one insect per completed sweep. Each block position has a randomly chosen lifetime supply of 2-7 insects, shared by all players and saved per dimension. Depleted positions cannot be swept again, even after reloading or replacing the block. A forward dip and recovery animation replaces the scoop progress bar. Pick up bait where it drops from the target block. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after a random 5-35 seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
 2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. Fish longer than **0.80 m** can pull you toward the bobber during the struggle. Epic and higher fish pull harder and can pull even at smaller sizes. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. Plant your feet while reeling. Moving stops the fish from tiring and makes tension climb faster. At full tension the meter turns red and the rod tip bends. Release before the line snaps. Common fish give you one second at full tension, with 0.12 seconds less per rarity tier, rounded up to a server tick.
 3. When the fish runs out of stamina, stand still, release the button, and click when the moving line is inside the active target. On a miss or timeout, the fish can surge and recover stamina. Tire it out again to retry.
 
@@ -81,7 +81,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.9.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.12.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -137,4 +137,6 @@ The journal overview keeps a large 4-by-4 grid. Use its arrows (or Left/Right an
 
 Creative inventory tabs: **Reeled: Fish** lists species from Common to Wondrous, with cooked forms beside their raw fish (including cataloged vanilla fish). **Reeled: Baits** contains the natural baits. **Reeled: Fishing Rods** contains the basic vanilla rod and all Reeled rods. **Reeled: Equipment** contains the Wooden Bug Net and Fish Journal. Fireflies have no innate enchantment glint. Iron Bug Nets, Iron Sticks, and Reinforced String have been removed.
 
-Held fish visuals: Wondrous +30%, Legendary +25%, Mythic +20%. Epic and lower scale from +0% to +20%, averaging their length and weight positions within their species ranges. Unmeasured lower-tier fish stay at normal size; stacks display the next individual specimen, not total weight. This applies in first and third person hands only. The basic vanilla rod uses the custom float skin, enlarged bobber motion, hook bait, and bite dip like the other rods.
+Held fish visuals: Wondrous +30%, Legendary +25%, Mythic +20%. Epic and lower scale from +0% to +20%, averaging their length and weight positions within their species ranges. Unmeasured lower-tier fish stay at normal size; stacks display the next individual specimen, not total weight. This applies in first and third person hands only. The basic vanilla rod uses the vanilla red-and-white float with enlarged bobber motion, hook bait, and bite dip like the other rods.
+
+The three specialty rods (Rainforest, Riverwood, Deepwater) are removed. Iron, Copper, Gold, Diamond, and Netherite use one shared float silhouette with matching material palettes. All ordinary rods use gray-white string lines. Netherite uses a blaze-orange/gold line with 65% more width. Editable bobbers and PNG exports live in art/rods/bobbers.

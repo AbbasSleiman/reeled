@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld_rod",
   "textures": {
-    "layer0": "reeled:item/rods/riverwood_rod_cast"
+    "layer0": "reeled:item/rods/netherite_fishing_rod_cast"
   }
 }

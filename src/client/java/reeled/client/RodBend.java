@@ -11,7 +11,9 @@ import reeled.fishing.RodCast;
 
 /** Deforms the upper part of the local angler's held rod without changing its texture or model asset. */
 public final class RodBend {
-    private static final float[] TIP_JOINTS = {0.46f, 0.65f, 0.82f};
+    private static final float[] TIP_JOINTS = {0.46f, 0.5f, 0.5625f, 0.625f, 0.6875f, 0.75f, 0.8125f, 0.875f, 0.9375f};
+    private static final float RESPONSE = 0.45f;
+    private static final float MAX_COMPRESSION = 2f / 16f;
     private static int bobberId = -1;
     private static float previous;
     private static float current;
@@ -22,7 +24,9 @@ public final class RodBend {
         if (id != bobberId) clear();
         bobberId = id;
         previous = current;
-        current = MathHelper.lerp(0.45f, current, tension / (float) FishingPackets.METER_MAX);
+        float target = MathHelper.clamp(tension / (float) FishingPackets.METER_MAX, 0, 1);
+        // Restore the old response timing without the forward mesh bend.
+        current = MathHelper.lerp(RESPONSE, current, target);
     }
 
     static void clear() {
@@ -39,7 +43,7 @@ public final class RodBend {
         return MathHelper.lerp(client.getTickDelta(), previous, current);
     }
 
-    /** Splits the face across the bend joints so the textured tip can curve while the grip stays fixed. */
+    /** Splits the sprite into rows so its upper pixels compress toward the fixed grip under tension. */
     public static void emit(BakedQuad quad, float amount, Consumer<BakedQuad> output) {
         int[] vertices = quad.getVertexData();
         int stride = vertices.length / 4;
@@ -106,9 +110,11 @@ public final class RodBend {
     private static void bend(int[] data, int offset, float amount) {
         float y = coordinate(data, offset, 1);
         float tip = MathHelper.clamp((y - TIP_JOINTS[0]) / (1 - TIP_JOINTS[0]), 0, 1);
-        float flex = amount * tip * tip;
-        data[offset] = Float.floatToRawIntBits(coordinate(data, offset, 0) + 0.12f * flex);
-        data[offset + 1] = Float.floatToRawIntBits(y - 0.16f * flex);
+        float compression = MAX_COMPRESSION * amount * tip * tip;
+        // Move the diagonal rod's upper pixel rows toward its grip in the original sprite plane.
+        // UVs and depth stay unchanged: pixels bunch together instead of swinging the rod forward.
+        data[offset] = Float.floatToRawIntBits(coordinate(data, offset, 0) - compression);
+        data[offset + 1] = Float.floatToRawIntBits(y - compression);
     }
 
     private static BakedQuad copy(BakedQuad original, int[] vertices) {

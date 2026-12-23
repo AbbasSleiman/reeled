@@ -11,6 +11,7 @@ import reeled.Reeled;
 public final class FishingPackets {
     public static final Identifier REEL_STATE = new Identifier(Reeled.MOD_ID, "reel_state");
     public static final Identifier LANDING_CLICK = new Identifier(Reeled.MOD_ID, "landing_click");
+    public static final Identifier BAIT_REQUIRED = new Identifier(Reeled.MOD_ID, "bait_required");
     // Version the view channel when its payload changes so older clients don't read an incompatible packet.
     public static final Identifier FIGHT_VIEW = new Identifier(Reeled.MOD_ID, "reel_fight_view_v6");
     public static final int REEL_STATE_BYTES = Integer.BYTES + 1;

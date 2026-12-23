@@ -24,9 +24,6 @@ public record BobberMotion(boolean custom, double heave, float roll) {
 
         double liveliness = switch (type) {
             case IRON -> 0.70;
-            case RAINFOREST -> 1.20;
-            case RIVERWOOD -> 1.0;
-            case DEEPWATER -> 0.85;
             default -> 1.0;
         };
         double time = bobber.age + tickDelta;

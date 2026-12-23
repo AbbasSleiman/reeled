@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.entity.projectile.FishingBobberEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
@@ -31,8 +32,6 @@ import reeled.rod.RodBait;
 
 /** Owns active casts and applies input, cleanup, and catches on the server thread. */
 public final class FishingSessions {
-    private static final int MIN_BITE_WAIT_TICKS = 40;
-    private static final int MAX_BITE_WAIT_TICKS = 80;
     private static final int DRY_GRACE_TICKS = 10;
     private static final int REEL_SOUND_INTERVAL_TICKS = 10;
     private static final int STRUGGLE_VIEW_INTERVAL_TICKS = 2;
@@ -78,9 +77,15 @@ public final class FishingSessions {
             close(previous);
         }
         // Each cast rolls one fresh wait so the splash doesn't arrive on a fixed beat.
-        int waitTicks = MIN_BITE_WAIT_TICKS
-                + player.getRandom().nextInt(MAX_BITE_WAIT_TICKS - MIN_BITE_WAIT_TICKS + 1);
+        int waitTicks = BiteTiming.rollWaitTicks(player.getRandom()::nextInt);
         CASTS.put(player, new Cast(player, hand, player.getStackInHand(hand), bobber, waitTicks));
+        // Notify immediately instead of waiting until the unbaited bobber's first bite attempt.
+        if (RodBait.read(player.getStackInHand(hand)).isEmpty()
+                && ServerPlayNetworking.canSend(player, FishingPackets.BAIT_REQUIRED)) {
+            var packet = PacketByteBufs.create();
+            packet.writeBoolean(hand == Hand.MAIN_HAND);
+            ServerPlayNetworking.send(player, FishingPackets.BAIT_REQUIRED, packet);
+        }
     }
 
     /** Returns whether this wet tick belongs to Reeled and should skip vanilla loot logic. */

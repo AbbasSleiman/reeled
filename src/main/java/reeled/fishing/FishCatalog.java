@@ -223,21 +223,20 @@ public final class FishCatalog {
         return select(habitat, bait, RodType.BASIC, false, random);
     }
 
-    /** Adjusts the weights only after bait and habitat have determined the eligible species. */
+    /** Keeps the existing selection entrypoint; rod strength affects fights, never catch eligibility or rarity. */
     public static Optional<FishSpecies> select(Habitat habitat, Bait bait, RodType rod, boolean jungle,
                                                RandomGenerator random) {
-        boolean matchingHabitat = rod.hasHabitatBonus(habitat, jungle);
         List<FishSpecies> eligible = SPECIES.stream()
                 .filter(species -> bait.satisfies(species.bait()) && species.habitats().contains(habitat))
                 .toList();
-        int totalWeight = eligible.stream().mapToInt(species -> rod.catchWeight(species.rarity(), matchingHabitat) * bait.weightMultiplier(species.rarity())).sum();
+        int totalWeight = eligible.stream().mapToInt(species -> species.rarity().catchWeight() * bait.weightMultiplier(species.rarity())).sum();
         if (totalWeight <= 0) {
             return Optional.empty();
         }
 
         int roll = random.nextInt(totalWeight);
         for (FishSpecies species : eligible) {
-            roll -= rod.catchWeight(species.rarity(), matchingHabitat) * bait.weightMultiplier(species.rarity());
+            roll -= species.rarity().catchWeight() * bait.weightMultiplier(species.rarity());
             if (roll < 0) {
                 return Optional.of(species);
             }

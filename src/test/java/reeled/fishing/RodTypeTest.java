@@ -8,61 +8,65 @@ import reeled.fishing.FishSpecies.Habitat;
 import reeled.fishing.FishSpecies.Rarity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Checks rod balance and the exact weighted roll used by the fishing session. */
 final class RodTypeTest {
     @Test
-    void ironIsSturdierAndOnlyIronReducesFishStamina() {
+    void basicAndIronBalanceRemainCompatible() {
         assertEquals(64, RodType.BASIC.durability());
         assertEquals(128, RodType.IRON.durability());
         assertEquals(90, RodType.IRON.fishStamina(100));
         assertEquals(44, RodType.IRON.fishStamina(48));
         assertEquals(22, RodType.IRON.fishStamina(24));
-        for (RodType specialty : List.of(RodType.RAINFOREST, RodType.RIVERWOOD, RodType.DEEPWATER)) {
-            assertEquals(RodType.BASIC.durability(), specialty.durability());
-            assertEquals(100, specialty.fishStamina(100));
-        }
         for (RodType type : RodType.values()) {
             assertEquals(type, RodType.fromId(type.id()));
         }
     }
 
+    /** Normal tiers improve strength globally without changing habitat eligibility or catch weights. */
     @Test
-    void matchingWatersShareTheSameBonusAndUnmatchedWaterKeepsVanillaWeights() {
-        assertTrue(RodType.RAINFOREST.hasHabitatBonus(Habitat.FOREST_WATER, false));
-        assertTrue(RodType.RAINFOREST.hasHabitatBonus(Habitat.INLAND, true));
-        assertFalse(RodType.RAINFOREST.hasHabitatBonus(Habitat.INLAND, false));
-        assertTrue(RodType.RIVERWOOD.hasHabitatBonus(Habitat.RIVER, false));
-        assertTrue(RodType.RIVERWOOD.hasHabitatBonus(Habitat.COLD_RIVER, false));
-        assertFalse(RodType.DEEPWATER.hasHabitatBonus(Habitat.OCEAN, false));
-        assertPool(RodType.RAINFOREST, Habitat.FOREST_WATER, true);
-        assertPool(RodType.RIVERWOOD, Habitat.RIVER, true);
-        assertPool(RodType.DEEPWATER, Habitat.DEEP_OCEAN, true);
-        assertPool(RodType.DEEPWATER, Habitat.RIVER, false);
-        assertPool(RodType.RIVERWOOD, Habitat.DEEP_OCEAN, false);
-        assertPool(RodType.IRON, Habitat.DEEP_OCEAN, false);
+    void normalProgressionUsesTheRequestedStrengthInEveryHabitat() {
+        List<RodType> progression = List.of(RodType.IRON, RodType.COPPER, RodType.GOLD,
+                RodType.DIAMOND, RodType.NETHERITE);
+        int[] strength = {10, 12, 15, 20, 25};
+        for (int i = 0; i < progression.size(); i++) {
+            RodType rod = progression.get(i);
+            assertEquals(strength[i], rod.staminaReductionPercent());
+            assertEquals(100 - strength[i], rod.fishStamina(100));
+            assertEquals(1, rod.fishStamina(1), "A small fish must still have positive stamina");
+        }
     }
 
-    private static void assertPool(RodType rod, Habitat habitat, boolean matching) {
+    /** Every remaining rod keeps bait/habitat eligibility and rarity intervals identical. */
+    @Test
+    void normalRodsShareTheSameCatchWeightsInAllWaters() {
+        for (RodType rod : RodType.values()) {
+            for (Habitat habitat : Habitat.values()) assertPool(rod, habitat);
+        }
+        for (String removed : List.of("rainforest_rod", "riverwood_rod", "deepwater_rod")) {
+            assertEquals(RodType.BASIC, RodType.fromId(removed));
+        }
+        assertEquals(6, RodType.values().length);
+    }
+    private static void assertPool(RodType rod, Habitat habitat) {
         var eligible = FishCatalog.SPECIES.stream()
                 .filter(fish -> fish.bait() == Bait.WORM && fish.habitats().contains(habitat))
                 .toList();
-        int total = eligible.stream().mapToInt(fish -> expectedWeight(fish, matching)).sum();
+        int total = eligible.stream().mapToInt(fish -> expectedWeight(fish)).sum();
         int start = 0;
         // Checking each interval's endpoints catches shifted boundaries and extra or missing species.
         for (FishSpecies fish : eligible) {
-            int end = start + expectedWeight(fish, matching) - 1;
+            int end = start + expectedWeight(fish) - 1;
             assertEquals(fish, selectAt(rod, habitat, start, total));
             assertEquals(fish, selectAt(rod, habitat, end, total));
             start = end + 1;
         }
     }
 
-    private static int expectedWeight(FishSpecies fish, boolean matching) {
-        int multiplier = matching ? (fish.rarity() == Rarity.COMMON ? 100 : 115) : 1;
-        return fish.rarity().catchWeight() * multiplier * (fish.rarity() == Rarity.COMMON ? 100 : 105);
+    private static int expectedWeight(FishSpecies fish) {
+        return fish.rarity().catchWeight() * (fish.rarity() == Rarity.COMMON ? 100 : 105);
     }
 
     private static FishSpecies selectAt(RodType rod, Habitat habitat, int roll, int total) {

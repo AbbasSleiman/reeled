@@ -11,24 +11,30 @@ import net.minecraft.util.Identifier;
 import reeled.Reeled;
 import reeled.fishing.RodCast;
 import reeled.fishing.RodType;
+import reeled.rod.FishingLineStyle;
 
 /** Resolves a bobber's cosmetic layers and the cast-model predicate from its tracked rod type. */
-public record RodVisuals(RenderLayer bobber, int edge, int thread, int glint) {
+public record RodVisuals(RenderLayer bobber, int edge, int thread, int glint, float width) {
     private static final Map<RodType, RodVisuals> CUSTOM = new EnumMap<>(RodType.class);
-    private static final RodVisuals BASIC = new RodVisuals(RenderLayer.getEntityCutout(
-            new Identifier(Reeled.MOD_ID, "textures/entity/bobber/fishing_rod.png")), 0x685348, 0xcfb28d, 0xffe9c6);
+    // Keep the basic float red-and-white; every upgraded tier uses the same custom silhouette.
+    private static final RodVisuals BASIC = create(null, RodType.BASIC);
 
     static void register() {
-        add(RodType.IRON, 0x654437, 0xd1a67c, 0xf8e1ba);
-        add(RodType.RAINFOREST, 0x39552f, 0xa9ca54, 0xe9f498);
-        add(RodType.RIVERWOOD, 0x17535a, 0x72bab0, 0xa6f4df);
-        add(RodType.DEEPWATER, 0x373868, 0x77b9dc, 0xc2d2fb);
+        for (RodType type : RodType.values()) {
+            if (type != RodType.BASIC) add(type);
+        }
     }
 
-    private static void add(RodType type, int edge, int thread, int glint) {
-        Identifier texture = new Identifier(Reeled.MOD_ID, "textures/entity/bobber/" + type.id() + ".png");
-        CUSTOM.put(type, new RodVisuals(RenderLayer.getEntityCutout(texture), edge, thread, glint));
+    /** Couples each tier's colored bobber with the material of its fishing line. */
+    private static RodVisuals create(RenderLayer bobber, RodType type) {
+        FishingLineStyle line = FishingLineStyle.of(type);
+        return new RodVisuals(bobber, line.edge(), line.thread(), line.glint(), line.width());
+    }
 
+    /** Registers the tier's float texture and cast predicate using its stable item ID. */
+    private static void add(RodType type) {
+        Identifier texture = new Identifier(Reeled.MOD_ID, "textures/entity/bobber/" + type.id() + ".png");
+        CUSTOM.put(type, create(RenderLayer.getEntityCutout(texture), type));
         var item = Registries.ITEM.get(new Identifier(Reeled.MOD_ID, type.id()));
         ModelPredicateProviderRegistry.register(item, new Identifier(Reeled.MOD_ID, "cast"),
                 (stack, world, entity, seed) -> {

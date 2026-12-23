@@ -1,14 +1,14 @@
 {
   "parent": "minecraft:item/handheld_rod",
   "textures": {
-    "layer0": "reeled:item/rods/deepwater_rod"
+    "layer0": "reeled:item/rods/copper_fishing_rod"
   },
   "overrides": [
     {
+      "model": "reeled:item/rods/copper_fishing_rod_cast",
       "predicate": {
         "reeled:cast": 1
-      },
-      "model": "reeled:item/rods/deepwater_rod_cast"
+      }
     }
   ]
 }

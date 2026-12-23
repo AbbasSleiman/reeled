@@ -40,7 +40,8 @@ public final class BugNets extends Item {
     }
 
     static void register(List<Item> items) {
-        items.add(Registry.register(Registries.ITEM, id("wooden_bug_net"), new BugNets(64, 10)));
+        // Twice the old scoop duration halves the collection rate.
+        items.add(Registry.register(Registries.ITEM, id("wooden_bug_net"), new BugNets(64, BugNetGathering.SCOOP_TICKS)));
 
         Map<Block, List<Bait>> drops = Map.of(
                 Blocks.DIRT, List.of(Bait.WORM, Bait.GRUB),
@@ -61,10 +62,10 @@ public final class BugNets extends Item {
             }
             if (player instanceof ServerPlayerEntity owner && !pending.containsKey(owner)) {
                 BlockHitResult hit = reachableHit(owner, pos);
-                if (hit != null) {
+                if (hit != null && BugNetStock.get(owner.getServerWorld()).canSweep(owner.getServerWorld(), pos)) {
                     pending.put(owner, new Scoop(stack, hand, owner.getServerWorld(), pos.toImmutable(), state,
                             hit.getSide(), world.getTime() + net.scoopTicks, choices));
-                    sendProgress(owner, net.scoopTicks);
+                    sendProgress(owner, net.scoopTicks, hand);
                 }
             }
             // Handle valid targets on both sides so the attack packet arrives without breaking the block.
@@ -82,12 +83,16 @@ public final class BugNets extends Item {
                         || !owner.isAlive() || owner.isSpectator()
                         || scoop.world().getBlockState(scoop.pos()) != scoop.state() || reachableHit(owner, scoop.pos()) == null) {
                     entries.remove();
-                    sendProgress(owner, 0);
+                    sendProgress(owner, 0, scoop.hand());
                 } else if (scoop.world().getTime() >= scoop.finishTick()) {
                     entries.remove();
+                    sendProgress(owner, 0, scoop.hand());
+                    // Another player may have taken the final insect while this sweep was pending.
+                    BugNetStock stock = BugNetStock.get(scoop.world());
+                    if (!stock.canSweep(scoop.world(), scoop.pos())) continue;
                     Bait bait = scoop.choices().get(owner.getRandom().nextInt(scoop.choices().size()));
-                    sendProgress(owner, 0);
                     if (dropBait(scoop, bait)) {
+                        stock.consume(scoop.pos());
                         scoop.stack().damage(1, owner, player -> player.sendToolBreakStatus(scoop.hand()));
                     }
                 }
@@ -110,6 +115,7 @@ public final class BugNets extends Item {
         Direction face = scoop.face();
         Vec3d outward = new Vec3d(face.getOffsetX(), face.getOffsetY(), face.getOffsetZ());
         Vec3d position = Vec3d.ofCenter(scoop.pos()).add(outward.multiply(0.65));
+        // Each successful sweep takes just one insect from this block's finite supply.
         ItemEntity drop = new ItemEntity(scoop.world(), position.x, position.y, position.z,
                 new ItemStack(ReeledItems.bait(bait)));
         drop.setVelocity(outward.multiply(0.11).add(0, 0.07, 0));
@@ -117,9 +123,12 @@ public final class BugNets extends Item {
         return scoop.world().spawnEntity(drop);
     }
 
-    private static void sendProgress(ServerPlayerEntity player, int ticks) {
+    private static void sendProgress(ServerPlayerEntity player, int ticks, Hand hand) {
         if (ServerPlayNetworking.canSend(player, PROGRESS)) {
-            ServerPlayNetworking.send(player, PROGRESS, PacketByteBufs.create().writeVarInt(ticks));
+            var packet = PacketByteBufs.create();
+            packet.writeVarInt(ticks);
+            packet.writeBoolean(hand == Hand.MAIN_HAND);
+            ServerPlayNetworking.send(player, PROGRESS, packet);
         }
     }
 

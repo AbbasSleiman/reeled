@@ -9,6 +9,7 @@
     "FishingBobberRendererMixin",
     "FishingRodItemRendererMixin",
     "HeldFishItemRendererMixin",
+    "BugNetHeldItemMixin",
     "CatchCameraMixin",
     "HandledScreenMixin"
   ],
