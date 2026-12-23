@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/raw/raw_catfish"
+    "layer0": "reeled:item/fish/raw/raw_stingray"
   },
   "parent": "minecraft:item/generated"
 }

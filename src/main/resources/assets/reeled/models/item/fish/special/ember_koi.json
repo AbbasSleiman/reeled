@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/special/glimmer_koi"
+    "layer0": "reeled:item/fish/special/ember_koi_animated"
   },
   "parent": "minecraft:item/generated"
 }

@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/raw/raw_eel"
+    "layer0": "reeled:item/fish/raw/raw_electric_eel"
   },
   "parent": "minecraft:item/generated"
 }

@@ -106,17 +106,28 @@ final class FishCookingTest {
 
     @Test
     void suppliedUpperTierAnimationsKeepTheirStaticJournalSilhouettes() throws Exception {
-        for (String name : List.of("leviathan_fry", "thunderfin", "sunscale", "frost_monarch",
-                "abyssal_crownfish", "world_serpent_eel", "starwhale_calf", "phoenixfin", "the_first_current")) {
+        for (var fish : FishCatalog.SPECIES) {
+            int size = switch (fish.rarity()) {
+                case EPIC -> 16;
+                case LEGENDARY, MYTHIC -> 24;
+                case WONDROUS -> 32;
+                default -> 0;
+            };
+            if (size == 0 || !fish.id().startsWith("reeled:")) continue;
+            String name = fish.id().substring("reeled:".length());
             String model = resource("/assets/reeled/models/item/fish/special/" + name + ".json");
             String texture = "reeled:item/fish/special/" + name + "_animated";
             assertEquals(texture, field(model, "layer0"), name);
             String path = "/assets/reeled/textures/item/fish/special/" + name;
-            assertNotNull(getClass().getResource(path + ".png"), name);
-            assertNotNull(getClass().getResource(path + "_animated.png"), name);
+            var icon = javax.imageio.ImageIO.read(getClass().getResource(path + ".png"));
+            var sheet = javax.imageio.ImageIO.read(getClass().getResource(path + "_animated.png"));
+            assertEquals(size, icon.getWidth(), name);
+            assertEquals(size, icon.getHeight(), name);
+            assertEquals(size, sheet.getWidth(), name);
+            assertTrue(sheet.getHeight() > size && sheet.getHeight() % size == 0, name);
             String metadata = resource(path + "_animated.png.mcmeta");
-            assertEquals(32, Integer.parseInt(field(metadata, "width")), name);
-            assertEquals(32, Integer.parseInt(field(metadata, "height")), name);
+            assertEquals(size, Integer.parseInt(field(metadata, "width")), name);
+            assertEquals(size, Integer.parseInt(field(metadata, "height")), name);
         }
     }
 

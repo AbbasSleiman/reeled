@@ -17,14 +17,10 @@ public record BobberMotion(boolean custom, double heave, float roll) {
     private static final float EYE_Y = 0.375f; // Pixel row 2 on the 16px sprite.
     private static final float HOOK_Y = -0.375f; // Pixel row 14.
     private static final float DIP_TICKS = 9.0f;
-    private static final BobberMotion BASIC = new BobberMotion(false, 0, 0);
 
     public static BobberMotion sample(FishingBobberEntity bobber, float tickDelta) {
         RodCast cast = (RodCast) bobber;
         RodType type = cast.reeled$rodType();
-        if (type == RodType.BASIC) {
-            return BASIC;
-        }
 
         double liveliness = switch (type) {
             case IRON -> 0.70;

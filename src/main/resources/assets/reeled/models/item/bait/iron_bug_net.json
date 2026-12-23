@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "reeled:item/bait/iron_bug_net"
-  }
-}

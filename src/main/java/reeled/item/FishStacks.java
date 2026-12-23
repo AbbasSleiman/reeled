@@ -53,6 +53,12 @@ public final class FishStacks {
         return measurements(stack, MAX_SPECIMENS);
     }
 
+    /** The tail is the next individual removed from a stack; stack count never inflates its visual size. */
+    public static Measurements lastMeasurement(ItemStack stack) {
+        List<Measurements> values = measurements(stack, 1);
+        return values.isEmpty() ? null : values.get(0);
+    }
+
     // Cooking and merge checks can read just the tail rather than decoding a full stack every tick.
     private static List<Measurements> measurements(ItemStack stack, int limit) {
         int count = stack.getCount();

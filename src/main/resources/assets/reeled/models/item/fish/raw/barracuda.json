@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/raw/raw_oarfish"
+    "layer0": "reeled:item/fish/raw/raw_barracuda"
   },
   "parent": "minecraft:item/generated"
 }

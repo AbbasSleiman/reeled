@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/cooked/cooked_eel"
+    "layer0": "reeled:item/fish/cooked/cooked_moray_eel"
   },
   "parent": "minecraft:item/generated"
 }

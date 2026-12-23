@@ -22,14 +22,12 @@ final class ItemResourceModels {
             if (fish.canCook()) add(models, "cooked_" + id.getPath(), "fish/cooked");
         }
         for (Bait bait : Bait.values()) add(models, bait.id(), "bait");
-        for (String net : new String[] {"wooden_bug_net", "iron_bug_net"}) add(models, net, "bait");
+        add(models, "wooden_bug_net", "bait");
         for (RodType rod : RodType.values()) {
             if (rod == RodType.BASIC) continue;
             add(models, rod.id(), "rods");
             add(models, rod.id() + "_cast", "rods");
         }
-        add(models, "iron_stick", "rods");
-        add(models, "reinforced_string", "rods");
         add(models, "fish_journal", "journal");
         ModelLoadingPlugin.register(plugin -> plugin.resolveModel().register(context -> {
             Identifier target = models.get(context.id());

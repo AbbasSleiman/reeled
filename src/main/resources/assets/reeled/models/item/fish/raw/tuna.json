@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/raw/raw_salmon"
+    "layer0": "reeled:item/fish/raw/raw_tuna"
   },
   "parent": "minecraft:item/generated"
 }

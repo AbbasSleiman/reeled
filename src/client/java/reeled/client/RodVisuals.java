@@ -15,7 +15,8 @@ import reeled.fishing.RodType;
 /** Resolves a bobber's cosmetic layers and the cast-model predicate from its tracked rod type. */
 public record RodVisuals(RenderLayer bobber, int edge, int thread, int glint) {
     private static final Map<RodType, RodVisuals> CUSTOM = new EnumMap<>(RodType.class);
-    private static final RodVisuals BASIC = new RodVisuals(null, 0x685348, 0xcfb28d, 0xffe9c6);
+    private static final RodVisuals BASIC = new RodVisuals(RenderLayer.getEntityCutout(
+            new Identifier(Reeled.MOD_ID, "textures/entity/bobber/fishing_rod.png")), 0x685348, 0xcfb28d, 0xffe9c6);
 
     static void register() {
         add(RodType.IRON, 0x654437, 0xd1a67c, 0xf8e1ba);

@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/special/moon_jelly"
+    "layer0": "reeled:item/fish/special/cloud_ray_animated"
   },
   "parent": "minecraft:item/generated"
 }

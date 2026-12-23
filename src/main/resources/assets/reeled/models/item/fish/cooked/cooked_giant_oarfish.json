@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/cooked/cooked_oarfish"
+    "layer0": "reeled:item/fish/cooked/cooked_giant_oarfish"
   },
   "parent": "minecraft:item/generated"
 }

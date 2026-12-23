@@ -40,9 +40,7 @@ public final class BugNets extends Item {
     }
 
     static void register(List<Item> items) {
-        items.add(Registry.register(Registries.ITEM, id("reinforced_string"), new Item(new Settings())));
         items.add(Registry.register(Registries.ITEM, id("wooden_bug_net"), new BugNets(64, 10)));
-        items.add(Registry.register(Registries.ITEM, id("iron_bug_net"), new BugNets(192, 7)));
 
         Map<Block, List<Bait>> drops = Map.of(
                 Blocks.DIRT, List.of(Bait.WORM, Bait.GRUB),

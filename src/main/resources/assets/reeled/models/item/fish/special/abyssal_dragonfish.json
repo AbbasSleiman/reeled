@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/special/abyssal_lanternfish_animated"
+    "layer0": "reeled:item/fish/special/abyssal_dragonfish_animated"
   },
   "parent": "minecraft:item/generated"
 }

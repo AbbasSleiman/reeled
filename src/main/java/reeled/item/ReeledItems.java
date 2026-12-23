@@ -1,6 +1,7 @@
 package reeled.item;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.EnumMap;
 import java.util.List;
@@ -36,7 +37,8 @@ public final class ReeledItems {
 
     public static void register() {
         journal = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "fish_journal"), new FishJournalItem(new Item.Settings().maxCount(1)));
-        List<Item> tabItems = new ArrayList<>();
+        List<Item> equipmentItems = new ArrayList<>();
+        List<Item> rodItems = new ArrayList<>();
         for (Bait bait : Bait.values()) {
             Item item = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, bait.id()), new Item(new Item.Settings()) {
                 @Override
@@ -44,23 +46,15 @@ public final class ReeledItems {
                     tooltip.add(baitBonus(bait).copy().formatted(Formatting.GREEN));
                     tooltip.add(Text.translatable("bait.reeled.eligible_rarities").formatted(Formatting.GRAY));
                 }
-
-                @Override
-                public boolean hasGlint(ItemStack stack) {
-                    return bait == Bait.FIREFLY || super.hasGlint(stack);
-                }
             });
             BAITS.put(bait, item);
-            tabItems.add(item);
         }
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> BAITS.values().forEach(entries::add));
-        BugNets.register(tabItems);
-        tabItems.add(journal);
-        tabItems.add(Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, "iron_stick"),
-                new Item(new Item.Settings())));
+        BugNets.register(equipmentItems);
+        equipmentItems.add(journal);
         for (RodType type : RodType.values()) {
             if (type != RodType.BASIC) {
-                tabItems.add(Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, type.id()),
+                rodItems.add(Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, type.id()),
                         new ReeledRodItem(type)));
             }
         }
@@ -69,7 +63,6 @@ public final class ReeledItems {
             Item raw;
             if (itemId.getNamespace().equals(Reeled.MOD_ID)) {
                 raw = Registry.register(Registries.ITEM, itemId, new FishItem(species));
-                tabItems.add(raw);
             } else {
                 raw = Registries.ITEM.getOrEmpty(itemId).orElseThrow(() ->
                         new IllegalStateException("Missing fish item " + itemId));
@@ -83,16 +76,42 @@ public final class ReeledItems {
                     Identifier cookedId = new Identifier(Reeled.MOD_ID, "cooked_" + itemId.getPath());
                     cooked = Registry.register(Registries.ITEM, cookedId,
                             new FishItem(species.rarity().maxStackSize(), FishItem.cookedFood(rawFood)));
-                    tabItems.add(cooked);
                 }
                 COOKED_FORMS.put(raw, cooked);
                 FISH_SPECIES.put(cooked, species);
             }
         }
+        // Keep the original tab ID for fish. Sort presentation only, leaving server catch order unchanged.
         Registry.register(Registries.ITEM_GROUP, new Identifier(Reeled.MOD_ID, "reeled"), FabricItemGroup.builder()
                 .displayName(Text.translatable("itemGroup.reeled"))
                 .icon(() -> new ItemStack(Registries.ITEM.get(new Identifier(Reeled.MOD_ID, "minnow"))))
-                .entries((context, entries) -> tabItems.forEach(entries::add))
+                .entries((context, entries) -> FishCatalog.SPECIES.stream()
+                        .sorted(Comparator.comparing(FishSpecies::rarity))
+                        .forEach(species -> {
+                            Item raw = Registries.ITEM.get(new Identifier(species.id()));
+                            entries.add(raw);
+                            Item cooked = COOKED_FORMS.get(raw);
+                            if (cooked != null) entries.add(cooked);
+                        }))
+                .build());
+        Registry.register(Registries.ITEM_GROUP, new Identifier(Reeled.MOD_ID, "baits"), FabricItemGroup.builder()
+                .displayName(Text.translatable("itemGroup.reeled.baits"))
+                .icon(() -> new ItemStack(worm()))
+                .entries((context, entries) -> BAITS.values().forEach(entries::add))
+                .build());
+        Registry.register(Registries.ITEM_GROUP, new Identifier(Reeled.MOD_ID, "fishing_rods"), FabricItemGroup.builder()
+                .displayName(Text.translatable("itemGroup.reeled.rods"))
+                .icon(() -> new ItemStack(Registries.ITEM.get(new Identifier(Reeled.MOD_ID, "iron_fishing_rod"))))
+                .entries((context, entries) -> {
+                    // The vanilla rod is Reeled's basic rod; keep it beside the custom upgrades.
+                    entries.add(Items.FISHING_ROD);
+                    rodItems.forEach(entries::add);
+                })
+                .build());
+        Registry.register(Registries.ITEM_GROUP, new Identifier(Reeled.MOD_ID, "equipment"), FabricItemGroup.builder()
+                .displayName(Text.translatable("itemGroup.reeled.equipment"))
+                .icon(() -> new ItemStack(journal))
+                .entries((context, entries) -> equipmentItems.forEach(entries::add))
                 .build());
     }
 

@@ -1,13 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "  I",
-    " IS",
-    "I S"
+    "NNT",
+    " TS",
+    "T S"
   ],
   "key": {
-    "I": {
-      "item": "reeled:iron_stick"
+    "T": {
+      "item": "minecraft:stick"
+    },
+    "N": {
+      "item": "minecraft:iron_nugget"
     },
     "S": {
       "item": "minecraft:string"

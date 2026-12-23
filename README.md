@@ -10,7 +10,7 @@ The vanilla fishing rod is the basic rod. Hold any rod in your main hand and pre
 
 | Rod | Recipe | Effect |
 | --- | --- | --- |
-| Iron Fishing Rod | Replace the three sticks in the vanilla recipe with Iron Sticks. Two horizontal iron ingots yield four Iron Sticks. | 128 durability and up to 10% less fish stamina. |
+| Iron Fishing Rod | Use the vanilla three-stick/two-string shape, adding two iron nuggets in the top-left and top-middle slots. | 128 durability and up to 10% less fish stamina. |
 | Rainforest Rod | Vanilla rod, jungle log, and vine. | Improves catches in forest waters and inland jungle waters. |
 | Riverwood Rod | Vanilla rod, oak log, and clay ball. | Improves catches in rivers and frozen rivers. |
 | Deepwater Rod | Vanilla rod, prismarine shard, and ink sac. | Improves catches in deep oceans. |
@@ -19,7 +19,7 @@ Each specialty rod adds 15% to the selection weight of eligible Uncommon-or-rare
 
 ## Try the fishing prototype
 
-1. Load bait into the fishing rod before casting. In Survival, left-click dirt, grass, mud, or lily pads with a bug net to scoop bait. The Wooden Bug Net takes 0.5 seconds and the Iron Bug Net takes 0.35 seconds. A bar above the hotbar tracks the scoop. Pick up bait where it drops from the target block. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after about two to four seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
+1. Load bait into the fishing rod before casting. In Survival, left-click dirt, grass, mud, or lily pads with a bug net to scoop bait. The Wooden Bug Net takes 0.5 seconds. A bar above the hotbar tracks the scoop. Pick up bait where it drops from the target block. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after about two to four seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
 2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. Fish longer than **0.80 m** can pull you toward the bobber during the struggle. Epic and higher fish pull harder and can pull even at smaller sizes. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. Plant your feet while reeling. Moving stops the fish from tiring and makes tension climb faster. At full tension the meter turns red and the rod tip bends. Release before the line snaps. Common fish give you one second at full tension, with 0.12 seconds less per rarity tier, rounded up to a server tick.
 3. When the fish runs out of stamina, stand still, release the button, and click when the moving line is inside the active target. On a miss or timeout, the fish can surge and recover stamina. Tire it out again to retry.
 
@@ -81,7 +81,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.6.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.9.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -134,3 +134,7 @@ The author identity, project links, and Reeled license have not been chosen, so 
 The catalog now includes 95 species. The ten added Rare fish cook in a furnace, smoker, or campfire; the fourteen added Epic and higher fish have no cooking forms. Species eligibility remains habitat-aware and accepts the existing natural baits. Legendary, Mythic, and Wondrous additions use their supplied animated sprites and static journal silhouettes. Rare and Epic additions without supplied textures share existing fish artwork until their sprites are provided.
 
 The journal overview keeps a large 4-by-4 grid. Use its arrows (or Left/Right and Page Up/Page Down) to browse 16 fish at a time. Click a fish for its existing record view; returning to the overview keeps your grid page. The newest 40 fish share overlapping freshwater or ocean habitats and use the existing natural baits, food rules, and cooking methods. Pending artwork can be added directly as `textures/item/fish/raw/raw_<fish>.png` and `textures/item/fish/cooked/cooked_<fish>.png` under `assets/reeled/`. Missing PNGs currently use Minecraft's missing-texture visual; they do not prevent item registration or fishing.
+
+Creative inventory tabs: **Reeled: Fish** lists species from Common to Wondrous, with cooked forms beside their raw fish (including cataloged vanilla fish). **Reeled: Baits** contains the natural baits. **Reeled: Fishing Rods** contains the basic vanilla rod and all Reeled rods. **Reeled: Equipment** contains the Wooden Bug Net and Fish Journal. Fireflies have no innate enchantment glint. Iron Bug Nets, Iron Sticks, and Reinforced String have been removed.
+
+Held fish visuals: Wondrous +30%, Legendary +25%, Mythic +20%. Epic and lower scale from +0% to +20%, averaging their length and weight positions within their species ranges. Unmeasured lower-tier fish stay at normal size; stacks display the next individual specimen, not total weight. This applies in first and third person hands only. The basic vanilla rod uses the custom float skin, enlarged bobber motion, hook bait, and bite dip like the other rods.

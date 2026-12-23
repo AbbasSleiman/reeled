@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "reeled:item/fish/cooked/cooked_catfish"
+    "layer0": "reeled:item/fish/cooked/cooked_giant_grouper"
   },
   "parent": "minecraft:item/generated"
 }
