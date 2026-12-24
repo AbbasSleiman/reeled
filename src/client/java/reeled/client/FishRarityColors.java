@@ -2,11 +2,25 @@ package reeled.client;
 
 import reeled.fishing.FishSpecies.Rarity;
 
-/** Shares the same rarity colors between slot frames and fish tooltips. */
+/** UI-only rarity accents for journal markers, slot tints, tooltips, and landing targets. */
 final class FishRarityColors {
     private FishRarityColors() {}
 
+    /** Returns the Living Waters RGB accent; never use it for particles or existing glints. */
     static int color(Rarity rarity) {
+        return switch (rarity) {
+            case COMMON -> 0xB8C3BE;
+            case UNCOMMON -> 0x80B77A;
+            case RARE -> 0x5BA7D1;
+            case EPIC -> 0xB48AD8;
+            case LEGENDARY -> 0xE7B65C;
+            case MYTHIC -> 0xEB7F86;
+            case WONDROUS -> 0x8CE4D4;
+        };
+    }
+
+    /** Retains the pre-theme effect palette so a UI recolor cannot change particles or item-frame glints. */
+    static int effectColor(Rarity rarity) {
         return switch (rarity) {
             case COMMON -> 0xD7DCE1;
             case UNCOMMON -> 0x72D18D;

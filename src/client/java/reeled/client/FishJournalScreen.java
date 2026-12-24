@@ -27,7 +27,6 @@ import reeled.journal.FishJournalGrid;
 public final class FishJournalScreen extends Screen {
     private static final Identifier BOOK = new Identifier("reeled", "textures/gui/journal_book.png");
     private static final Identifier ART = new Identifier("reeled", "textures/gui/journal_details.png");
-    private static final int INK = 0x523425, TEAL = 0x155453;
     private static final int GRID_PREVIOUS = -2, GRID_NEXT = -3;
     private record Leaf(Rarity rarity, List<FishSpecies> fish) {}
     private final List<Leaf> leaves = new ArrayList<>();
@@ -80,7 +79,7 @@ public final class FishJournalScreen extends Screen {
 
     private void heading(DrawContext ctx, int x, Text text, boolean rust) {
         art(ctx, x - 62, 13, 104, rust ? 22 : 0, 124, 19);
-        label(ctx, text, x, 19, 90, 0xfff1c5);
+        label(ctx, text, x, 19, 90, ReeledTheme.SOFT_IVORY);
     }
 
     private Text rarityName(Rarity rarity) {
@@ -167,7 +166,7 @@ public final class FishJournalScreen extends Screen {
         for (FishSpecies species : grid.page(gridPage)) {
             int x = 26 + pitch * (slot % columns), y = 35 + pitch * (slot / columns);
             if (link(mx, my, x, y, cellSize, cellSize, detailSpreads.get(species.id()))) {
-                ctx.fill(x - 1, y - 1, x + cellSize + 1, y + cellSize + 1, 0xffb75c35);
+                ctx.fill(x - 1, y - 1, x + cellSize + 1, y + cellSize + 1, ReeledTheme.argb(255, ReeledTheme.SHALLOW_WATER));
                 hint = found(species) ? name(species) : habitatHint(species);
             }
             var matrices = ctx.getMatrices();
@@ -187,20 +186,20 @@ public final class FishJournalScreen extends Screen {
             art(ctx, 111, 169, 80, next ? 70 : 50, 24, 16);
         }
         label(ctx, Text.translatable("journal.reeled.grid_page", gridPage + 1, grid.pageCount()),
-                81, 173, 59, INK);
+                81, 173, 59, ReeledTheme.INK);
         var fish = FishCatalog.SPECIES;
         label(ctx, Text.translatable("journal.reeled.progress", fish.stream().filter(this::found).count(), fish.size()),
-                81, 149, 110, TEAL);
+                81, 149, 110, ReeledTheme.RIVER_TEXT);
         int y = 36;
         int firstLeaf = 0;
         for (Rarity rarity : Rarity.values()) {
             int count = speciesCounts.get(rarity);
             boolean focus = count > 0 && link(mx, my, 169, y - 2, 116, 14, 1 + firstLeaf / 2);
             firstLeaf += (count + 1) / 2;
-            if (focus) ctx.fill(169, y - 2, 285, y + 10, 0xffefc78c);
+            if (focus) ctx.fill(169, y - 2, 285, y + 10, ReeledTheme.argb(255, ReeledTheme.SHALLOW_WATER));
             ctx.fill(174, y + 2, 180, y + 8, 0xff000000 | FishRarityColors.color(rarity));
-            label(ctx, rarityName(rarity), 227, y, 84, focus ? TEAL : INK);
-            label(ctx, Text.literal(String.valueOf(count)), 277, y, 14, INK);
+            label(ctx, rarityName(rarity), 227, y, 84, focus ? ReeledTheme.RIVER_TEXT : ReeledTheme.INK);
+            label(ctx, Text.literal(String.valueOf(count)), 277, y, 14, ReeledTheme.INK);
             y += 14;
         }
     }
@@ -210,38 +209,38 @@ public final class FishJournalScreen extends Screen {
         heading(ctx, 81, ReeledItems.bait(Bait.FISHING).getName(), false);
         var matrix = ctx.getMatrices(); matrix.push(); matrix.translate(57, 53, 0); matrix.scale(3, 3, 1);
         ctx.drawItem(new ItemStack(ReeledItems.bait(Bait.FISHING)), 0, 0); matrix.pop();
-        label(ctx, Text.translatable("bait.reeled.plain"), 227, 58, 112, INK);
-        label(ctx, Text.translatable("bait.reeled.all_waters"), 227, 80, 112, INK);
+        label(ctx, Text.translatable("bait.reeled.plain"), 227, 58, 112, ReeledTheme.INK);
+        label(ctx, Text.translatable("bait.reeled.all_waters"), 227, 80, 112, ReeledTheme.INK);
     }
     private void tab(DrawContext ctx, int x, int mx, int my, String key, boolean selected) {
         boolean hovered = contains(mx, my, x, 190, 54, 14);
-        ctx.fill(x, 190, x + 54, 204, selected ? 0xff155453 : hovered ? 0xffefc78c : 0xffe4ba83);
-        label(ctx, Text.translatable(key), x + 27, 193, 48, selected ? 0xfff1c5 : INK);
+        ctx.fill(x, 190, x + 54, 204, selected ? ReeledTheme.argb(255, ReeledTheme.RIVER_WATER) : hovered ? ReeledTheme.argb(255, ReeledTheme.SHALLOW_WATER) : ReeledTheme.argb(255, ReeledTheme.PARCHMENT_SHADOW));
+        label(ctx, Text.translatable(key), x + 27, 193, 48, selected ? ReeledTheme.SOFT_IVORY : ReeledTheme.INK);
     }
 
     private void leaf(DrawContext ctx, int index, int x, int mx, int my) {
         if (index >= leaves.size()) return;
         Leaf page = leaves.get(index);
-        heading(ctx, x, rarityName(page.rarity()), false);
+        heading(ctx, x, rarityName(page.rarity()).copy().styled(style -> style.withColor(FishRarityColors.color(page.rarity()))), false);
         for (int i = 0; i < page.fish().size(); i++) {
             FishSpecies fish = page.fish().get(i);
             int y = 39 + i * 63;
             specimen(ctx, fish, x - 59, y, 2);
-            label(ctx, name(fish), x + 25, y + 2, 68, TEAL);
-            ctx.fill(x - 6, y + 13, x + 57, y + 14, 0xffd6aa70);
+            label(ctx, name(fish), x + 25, y + 2, 68, ReeledTheme.RIVER_TEXT);
+            ctx.fill(x - 6, y + 13, x + 57, y + 14, ReeledTheme.argb(255, ReeledTheme.SUNLIT_BRASS));
             if (found(fish)) {
                 var r = records.get(fish.id());
-                label(ctx, Text.translatable("journal.reeled.count", r.count()), x + 25, y + 17, 67, INK);
-                label(ctx, Text.translatable("journal.reeled.longest", decimal(r.longestCm(), 100)), x + 25, y + 28, 67, INK);
-                label(ctx, Text.translatable("journal.reeled.heaviest", decimal(r.heaviestGrams(), 1000)), x + 25, y + 39, 67, INK);
+                label(ctx, Text.translatable("journal.reeled.count", r.count()), x + 25, y + 17, 67, ReeledTheme.INK);
+                label(ctx, Text.translatable("journal.reeled.longest", decimal(r.longestCm(), 100)), x + 25, y + 28, 67, ReeledTheme.INK);
+                label(ctx, Text.translatable("journal.reeled.heaviest", decimal(r.heaviestGrams(), 1000)), x + 25, y + 39, 67, ReeledTheme.INK);
             } else {
-                label(ctx, Text.literal("?"), x + 25, y + 26, 65, INK);
+                label(ctx, Text.literal("?"), x + 25, y + 26, 65, ReeledTheme.INK);
                 if (contains(mx, my, x - 59, y, 48, 48)) {
                     hint = habitatHint(fish);
                 }
             }
         }
-        label(ctx, Text.literal(String.valueOf(index + 1)), x, 173, 30, INK);
+        label(ctx, Text.literal(String.valueOf(index + 1)), x, 173, 30, ReeledTheme.INK);
     }
 
     private static String decimal(int value, int divisor) {

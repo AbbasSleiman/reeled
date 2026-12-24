@@ -29,6 +29,14 @@ final class SpotRulesTest {
         assertFalse(SpotRules.contains(0, 2, 0));
     }
 
+    @Test void bonusBoundaryFollowsEachPatchRadius() {
+        for (double radius : new double[]{1.25, 1.8, 2.25, 2.75}) {
+            assertTrue(SpotRules.contains(0, 0, radius, radius));
+            assertFalse(SpotRules.contains(radius + 0.01, 0, 0, radius));
+            assertFalse(SpotRules.contains(0, 1.51, 0, radius));
+        }
+    }
+
     /** Arrow rotation is relative to Minecraft's south-facing zero yaw, including looking behind the player. */
     @Test void mapArrowTracksThePatchRelativeToThePlayersHeading() {
         assertEquals(0, SpotRules.arrowDegrees(0, 10, 0), 0.001);

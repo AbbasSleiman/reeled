@@ -19,7 +19,6 @@ import net.minecraft.item.FoodComponent;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.text.Texts;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import org.joml.Matrix4f;
@@ -32,7 +31,6 @@ import reeled.fishing.FishSpecies.Rarity;
 public final class FishTooltip implements TooltipComponent {
     private static final int SECTION_GAP = 3;
     private static final int PANEL_PADDING = 3;
-    private static final int PANEL_BACKGROUND = 0xF0161420;
     private static final Identifier EPIC_CORNERS = new Identifier(Reeled.MOD_ID, "textures/gui/tooltip/epic_corners.png");
     private static final int CORNER_SIZE = 8;
     private static final int ATLAS_SIZE = 2 * CORNER_SIZE;
@@ -68,8 +66,8 @@ public final class FishTooltip implements TooltipComponent {
         if (expanded) {
             addSpeciesDetails(details, species, data.food(), numbers);
         } else {
-            Text shift = Text.translatable("fish.reeled.tooltip.shift").copy().formatted(Formatting.WHITE);
-            details.add(Text.translatable("fish.reeled.tooltip.expand", shift).formatted(Formatting.DARK_GRAY));
+            Text shift = Text.translatable("fish.reeled.tooltip.shift").copy().styled(style -> style.withColor(ReeledTheme.SOFT_IVORY));
+            details.add(Text.translatable("fish.reeled.tooltip.expand", shift).styled(style -> style.withColor(ReeledTheme.MIST_GRAY)));
         }
 
         lines = details.stream().map(line -> TooltipComponent.of(line.asOrderedText())).toList();
@@ -77,7 +75,7 @@ public final class FishTooltip implements TooltipComponent {
 
     private static void addMeasurements(List<Text> lines, List<Measurements> fish, NumberFormat number, boolean expanded) {
         if (fish.isEmpty()) {
-            lines.add(Text.translatable("fish.reeled.tooltip.unmeasured").formatted(Formatting.GRAY, Formatting.ITALIC));
+            lines.add(Text.translatable("fish.reeled.tooltip.unmeasured").styled(style -> style.withColor(ReeledTheme.MIST_GRAY).withItalic(true)));
             return;
         }
         if (fish.size() == 1) {
@@ -106,7 +104,7 @@ public final class FishTooltip implements TooltipComponent {
         lines.add(detail("habitat", habitatList(species)));
         lines.add(detail("bait", Text.translatable("fish.reeled.bait.natural")));
         if (food == null) {
-            lines.add(Text.translatable("fish.reeled.tooltip.collection").formatted(Formatting.GRAY));
+            lines.add(Text.translatable("fish.reeled.tooltip.collection").styled(style -> style.withColor(ReeledTheme.MIST_GRAY)));
             return;
         }
 
@@ -134,8 +132,8 @@ public final class FishTooltip implements TooltipComponent {
 
     private static Text detail(String key, Object value) {
         MutableText highlighted = value instanceof Text text ? text.copy() : Text.literal(value.toString());
-        return Text.translatable("fish.reeled.tooltip." + key, highlighted.formatted(Formatting.WHITE))
-                .formatted(Formatting.GRAY);
+        return Text.translatable("fish.reeled.tooltip." + key, highlighted.styled(style -> style.withColor(ReeledTheme.SOFT_IVORY)))
+                .styled(style -> style.withColor(ReeledTheme.MIST_GRAY));
     }
 
     @Override
@@ -169,12 +167,12 @@ public final class FishTooltip implements TooltipComponent {
         int lowerRim = 0x78000000 | accent;
 
         switch (rarity) {
-            case EPIC -> context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z, 0xFA2B1842, 0xFA110D22);
+            case EPIC -> context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z, ReeledTheme.argb(0xFA, ReeledTheme.TOOLTIP_HIGHLIGHT), ReeledTheme.argb(0xFA, ReeledTheme.WATER_SHADOW));
             case LEGENDARY -> context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z,
-                    0xFA382918, 0xFA19120E);
+                    ReeledTheme.argb(0xFA, ReeledTheme.TOOLTIP_HIGHLIGHT), ReeledTheme.argb(0xFA, ReeledTheme.WATER_SHADOW));
             case WONDROUS -> context.fillGradient(left + 1, top + 1, right - 1, bottom - 1, z,
-                    0xFA471729, 0xFA1C0B16);
-            default -> context.fill(left + 1, top + 1, right - 1, bottom - 1, z, PANEL_BACKGROUND);
+                    ReeledTheme.argb(0xFA, ReeledTheme.TOOLTIP_HIGHLIGHT), ReeledTheme.argb(0xFA, ReeledTheme.WATER_SHADOW));
+            default -> context.fill(left + 1, top + 1, right - 1, bottom - 1, z, ReeledTheme.argb(0xF0, ReeledTheme.DEEP_WATER));
         }
         context.fill(left, top, right, top + 1, z, rim);
         context.fill(left, bottom - 1, right, bottom, z, lowerRim);
@@ -197,7 +195,7 @@ public final class FishTooltip implements TooltipComponent {
         double phase = (Util.getMeasuringTimeMs() % SHIMMER_MILLIS) / (double) SHIMMER_MILLIS;
         int sparkle = left + 3 + (int) (phase * (right - left - 8));
         int alpha = 80 + (int) (165 * Math.sin(Math.PI * phase));
-        int shimmer = alpha << 24 | 0xF7DEFF;
+        int shimmer = alpha << 24 | ReeledTheme.SOFT_IVORY;
         context.fill(sparkle - 1, top, sparkle + 3, top + 1, z, shimmer);
         int reflected = right - 1 - (sparkle - left);
         context.fill(reflected - 2, bottom - 1, reflected + 2, bottom, z, shimmer);
@@ -220,8 +218,8 @@ public final class FishTooltip implements TooltipComponent {
     }
 
     private static void drawCorner(DrawContext context, int x, int y, int z) {
-        context.fill(x - 1, y, x + 2, y + 1, z, 0xFFE9BDFF);
-        context.fill(x, y - 1, x + 1, y + 2, z, 0xFFE9BDFF);
-        context.fill(x, y, x + 1, y + 1, z, 0xFFFFF2FC);
+        context.fill(x - 1, y, x + 2, y + 1, z, ReeledTheme.argb(255, ReeledTheme.SUNLIT_BRASS));
+        context.fill(x, y - 1, x + 1, y + 2, z, ReeledTheme.argb(255, ReeledTheme.SUNLIT_BRASS));
+        context.fill(x, y, x + 1, y + 1, z, ReeledTheme.argb(255, ReeledTheme.SOFT_IVORY));
     }
 }

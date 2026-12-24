@@ -29,7 +29,7 @@ final class RarityGlints {
             for (int tail = tailLength - 1; tail >= 0; tail--) {
                 int color = tail == 0
                         ? 0xFF000000 | (wondrous ? WONDROUS_HIGHLIGHT : LEGENDARY_HIGHLIGHT)
-                        : (208 - 32 * tail) << 24 | FishRarityColors.color(rarity);
+                        : (208 - 32 * tail) << 24 | FishRarityColors.effectColor(rarity);
                 pixel(context, x, y, width, height, z,
                         Math.floorMod(head - direction * tail, perimeter), color);
             }

@@ -135,6 +135,7 @@ final class FishingHud {
                 velocity.x, velocity.z, offsetX, offsetZ, pullStrength, player.isSneaking());
         if (delta.x() != 0.0 || delta.z() != 0.0) {
             player.setVelocity(velocity.add(delta.x(), 0.0, delta.z()));
+            FishingPullParticle.emit(player, delta.x(), delta.z());
         }
     }
 
@@ -192,9 +193,6 @@ final class FishingHud {
     }
 
     private static final Identifier HUD = new Identifier("reeled", "textures/gui/fishing_hud.png");
-    private static final int CREAM = 0xFFF1C9;
-    private static final int MINT = 0x8DEEBE;
-    private static final int CORAL = 0xFF9A6A;
     private int animationTicks;
     private float previousStamina, previousTension, stamina, tension;
 
@@ -224,7 +222,7 @@ final class FishingHud {
         m.pop();
         for (int i = 0; i < 3; i++) {
             int x = 22 + i * 16 + (int) (3 * Math.sin(wave + i));
-            ctx.fill(x, 20, x + 5, 21, 0xff62b3a1);
+            ctx.fill(x, 20, x + 5, 21, ReeledTheme.argb(255, ReeledTheme.RIVER_WATER));
         }
     }
 
@@ -235,13 +233,13 @@ final class FishingHud {
         boolean surge = view.phase() == Phase.SURGE;
         float fraction = time - animationTicks;
         meter(ctx, 24, "stamina", view.stamina(), previousStamina + fraction * (stamina - previousStamina),
-                88, MINT, time, false);
+                88, ReeledTheme.SHALLOW_WATER, time, false);
         meter(ctx, 60, "tension", view.tension(), full ? FishingPackets.METER_MAX
                         : previousTension + fraction * (tension - previousTension),
-                high ? 128 : 108, full ? 0xFF4747 : high ? CORAL : 0xFFCA69, time, full);
+                high ? 128 : 108, full ? ReeledTheme.CORAL_RED : high ? ReeledTheme.AMBER : ReeledTheme.SHALLOW_WATER, time, full);
         // The notch marks the high-tension threshold. Warnings use the live value, independent of interpolation.
-        ctx.fill(48, 64, 53, 66, 0xFFFF9A6A);
-        ctx.fill(67, 64, 72, 66, 0xFFFF9A6A);
+        ctx.fill(48, 64, 53, 66, ReeledTheme.argb(255, ReeledTheme.AMBER));
+        ctx.fill(67, 64, 72, 66, ReeledTheme.argb(255, ReeledTheme.AMBER));
         if (high || warning || surge) {
             art(ctx, 38, 59 + Math.round((float) Math.sin(time * 0.25)), 103, 177, 8, 8);
         }
@@ -252,41 +250,41 @@ final class FishingHud {
                     : Text.translatable("fishing.reeled.hold", client.options.attackKey.getBoundKeyLocalizedText());
         };
         boolean pull = view.pullStrength() > 0;
-        label(ctx, hint, 42, pull || view.unsteady() ? 162 : 168, 66, high || surge ? CORAL : warning ? 0xFFCA69 : CREAM);
+        label(ctx, hint, 42, pull || view.unsteady() ? 162 : 168, 66, full ? ReeledTheme.DANGER_TEXT : high || surge || warning ? ReeledTheme.AMBER : ReeledTheme.SOFT_IVORY);
         if (view.unsteady()) {
-            label(ctx, Text.translatable("fishing.reeled.unsteady"), 42, 174, 66, CORAL);
+            label(ctx, Text.translatable("fishing.reeled.unsteady"), 42, 174, 66, ReeledTheme.AMBER);
         } else if (pull) {
             boolean braced = client.player.isSneaking();
             Text brace = braced ? Text.translatable("fishing.reeled.braced")
                     : Text.translatable("fishing.reeled.brace", client.options.sneakKey.getBoundKeyLocalizedText());
-            label(ctx, brace, 42, 174, 66, braced ? MINT : 0xB1D9D9);
+            label(ctx, brace, 42, 174, 66, braced ? ReeledTheme.REED_GREEN : ReeledTheme.MIST_GRAY);
         }
     }
 
     private static void meter(DrawContext ctx, int center, String key, int value, float amount,
                               int u, int color, float time, boolean full) {
-        label(ctx, Text.translatable("fishing.reeled." + key), center, 27, 32, color);
+        label(ctx, Text.translatable("fishing.reeled." + key), center, 27, 32, full ? ReeledTheme.DANGER_TEXT : color);
         art(ctx, center - 12, 36, 88, 0, 24, 108);
         int height = Math.round(100 * amount / FishingPackets.METER_MAX);
         int top = 140 - height;
         if (full) {
-            ctx.fillGradient(center - 8, top, center + 8, 140, 0xFFFF4747, 0xFF8B1929);
+            ctx.fillGradient(center - 8, top, center + 8, 140, ReeledTheme.argb(255, ReeledTheme.CORAL_RED), ReeledTheme.argb(255, ReeledTheme.DANGER_SHADOW));
         } else {
             for (int y = top; y < 140; y += 35) {
                 art(ctx, center - 8, y, u, y == top ? 112 : 113, 16, Math.min(35, 140 - y));
             }
         }
         for (int y = 50; y < 140; y += 10) {
-            ctx.fill(center - 8, y, center - 5, y + 1, 0x990F3036);
-            ctx.fill(center + 5, y, center + 8, y + 1, 0x990F3036);
+            ctx.fill(center - 8, y, center - 5, y + 1, ReeledTheme.argb(0x99, ReeledTheme.RIVER_WATER));
+            ctx.fill(center + 5, y, center + 8, y + 1, ReeledTheme.argb(0x99, ReeledTheme.RIVER_WATER));
         }
         for (int i = 0; i < 3; i++) {
             int y = 138 - (int) ((time * 0.55f + 33 * i) % 100);
             if (y <= top + 1) continue;
             int x = center - 3 + i * 3 + Math.round((float) Math.sin(time * 0.1 + i));
-            ctx.fill(x, y, x + 1, y + 2, 0x77FFF9DE);
+            ctx.fill(x, y, x + 1, y + 2, ReeledTheme.argb(0x77, ReeledTheme.SOFT_IVORY));
         }
-        label(ctx, Text.literal(value + "%"), center, 146, 32, CREAM);
+        label(ctx, Text.literal(value + "%"), center, 146, 32, ReeledTheme.SOFT_IVORY);
     }
 
     private void drawLanding(DrawContext ctx, MinecraftClient client, float shownTick, float time) {
@@ -294,7 +292,7 @@ final class FishingHud {
         float step = 100f / TimingBar.SWEEP_TICKS;
         TimingBar.Round landing = view.landing();
         float marker = 140 - landing.position(phaseTick) * step;
-        label(ctx, Text.translatable("fishing.reeled.landing"), 42, 27, 66, MINT);
+        label(ctx, Text.translatable("fishing.reeled.landing"), 42, 27, 66, ReeledTheme.REED_GREEN);
         art(ctx, 22, 36, 114, 0, 40, 108);
         int color = FishRarityColors.color(landing.rarity());
         // The glow is cosmetic. The bright rim still marks the exact hittable area.
@@ -304,7 +302,7 @@ final class FishingHud {
             int glow = 26 + Math.round(12 * (float) Math.sin(time * 0.12 + start * 0.35));
             ctx.fill(24, top - 2, 60, bottom + 2, (glow << 24) | color);
             ctx.fill(26, top, 58, bottom, 0xFF000000 | color);
-            ctx.fill(27, top + 1, 57, bottom - 1, 0xAA162633);
+            ctx.fill(27, top + 1, 57, bottom - 1, ReeledTheme.argb(0xAA, ReeledTheme.DEEP_WATER));
             ctx.fill(27, top + 1, 57, top + 2, 0x66000000 | color);
         }
         float flash = 1.0f - (time - flashStartedAt) / 7.0f;
@@ -324,7 +322,7 @@ final class FishingHud {
         Text hint = view.unsteady() ? Text.translatable("fishing.reeled.unsteady")
                 : attackWasHeld ? Text.translatable("fishing.reeled.release_to_land")
                 : Text.translatable("fishing.reeled.click", client.options.attackKey.getBoundKeyLocalizedText());
-        label(ctx, hint, 42, 168, 66, view.unsteady() ? CORAL : CREAM);
+        label(ctx, hint, 42, 168, 66, view.unsteady() ? ReeledTheme.AMBER : ReeledTheme.SOFT_IVORY);
         drawnTick = shownTick;
         drawnLanding = view.phaseStartTick();
     }

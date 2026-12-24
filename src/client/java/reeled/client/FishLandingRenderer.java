@@ -40,7 +40,7 @@ final class FishLandingRenderer {
                         var rarity = FishingPlaytest.visualRarity(fish, species.rarity());
                         switch (rarity) {
                             case LEGENDARY, MYTHIC, WONDROUS -> CatchCelebration.play(client, anglerId, origin,
-                                    FishRarityColors.color(rarity));
+                                    FishRarityColors.effectColor(rarity));
                             default -> { }
                         }
                     }

@@ -20,7 +20,7 @@ import reeled.item.ReeledRodItem;
 
 /** One-second snapshots for active players; no client-provided positions or per-block scan requests. */
 public final class WaterInsight {
-    public static final Identifier VIEW = new Identifier("reeled", "water_insight_v3");
+    public static final Identifier VIEW = new Identifier("reeled", "water_insight_v4");
     public static final int REVELATION_REACH = 16;
     private WaterInsight() {}
     /** Visits players only once per second; the dimension state rejects repeated refreshes for the day. */
@@ -42,13 +42,17 @@ public final class WaterInsight {
         ItemStack rod = ReeledRodItem.isSupported(player.getMainHandStack()) ? player.getMainHandStack() : player.getOffHandStack();
         boolean holding = ReeledRodItem.isSupported(rod);
         Artifact revelation = holding ? RodArtifacts.equipped(rod, Artifact.Category.REVELATION) : null;
-        BlockPos center = spots.active(world);
-        boolean showSpot = center != null && (revelation == Artifact.OLD_ANGLERS_MAP
-                || player.squaredDistanceTo(center.getX(), center.getY(), center.getZ()) <= SpotRules.VIEW_DISTANCE * SpotRules.VIEW_DISTANCE);
+        var visible = spots.active(world).stream().filter(p -> revelation == Artifact.OLD_ANGLERS_MAP
+                || player.squaredDistanceTo(p.center().getX() + 0.5, p.center().getY() + 1, p.center().getZ() + 0.5)
+                <= SpotRules.VIEW_DISTANCE * SpotRules.VIEW_DISTANCE).toList();
         var buffer = PacketByteBufs.create();
         buffer.writeIdentifier(world.getRegistryKey().getValue());
-        buffer.writeBoolean(showSpot);
-        if (showSpot) { buffer.writeBlockPos(center); buffer.writeLong(spots.expires()); }
+        buffer.writeByte(visible.size());
+        if (!visible.isEmpty()) buffer.writeLong(spots.expires());
+        for (var patch : visible) {
+            buffer.writeBlockPos(patch.center());
+            buffer.writeFloat(patch.radius());
+        }
         buffer.writeString(revelation == null ? "" : revelation.id());
         var feedback = FishingSessions.spotFeedback(player);
         buffer.writeInt(feedback.bobberId());

@@ -4,6 +4,8 @@ A cozy fantasy fishing overhaul for **Minecraft 1.20.1 / Fabric**, intended for 
 
 Read [AGENTS.md](AGENTS.md) for the agreed feature direction and coding principles.
 
+Code-driven interfaces use **The Living Waters** palette from `guides/PIXEL_ART.md`, centralized in the client-only `ReeledTheme`. `FishRarityColors.color` supplies UI rarity accents; `effectColor` retains the existing particle and animated-glint palette. Layouts, opacity, timing, item artwork, and world rendering remain independent of the interface palette. Pixel-art textures are maintained separately.
+
 ## Fishing rods
 
 The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to open Rod Setup before casting. It shows the rod, one bait slot, and Revelation/Fortune/Anomaly equipment slots. All artifacts are removable items, separate from enchantments. The rod icon shows the loaded bait and count. Casting without bait shows a persistent reminder above the HUD until bait is loaded in the bait menu or a baited rod is ready in that hand; it shows your configured bait key and reminds you to reel in first. Bait goes in the rod and is spent on a successful landing.
@@ -81,7 +83,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.13.3-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.13.5-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -164,9 +166,9 @@ Cooldowns/streaks are saved per player and cannot be reset by swapping rods or r
 
 ## Favorable water spots
 
-An irregular patch is only slightly lighter than its surrounding water, with a feathered edge and faint floating bubble outlines. The original water color and animation remain visible underneath. Fishing inside gives **+25% higher-rarity selection weight** and improves both length and weight by **15% of their remaining distance to the species maximum**. Fortune and Luck can combine with this; species limits and habitats remain unchanged.
+Each patch gently pulses in teal or aqua, with a rippling edge and drifting ivory bubbles. The original water color and animation remain visible underneath. Fishing inside gives **+25% higher-rarity selection weight** and improves both length and weight by **15% of their remaining distance to the species maximum**. Fortune and Luck can combine with this; species limits and habitats remain unchanged.
 
-At most one exists per dimension. When an active player needs a refresh, each 24,000-tick day interval gets one 70% spawn roll. Only sixteen candidate surface positions in that player's currently loaded chunk are tried, with nine local water checks each. No other loaded chunks are searched or force-loaded. Spots expire after 12,000 ticks or at the next interval, whichever comes first; failed/omitted intervals are not rerolled as players move. Clients render only a nearby, visible patch (64-block range), using a faint color-only feathered overlay and three small bubble outlines without continuous particle spawning. The layer preserves depth and framebuffer alpha, avoiding see-through holes in water. Artifact/spot tuning is named in ArtifactBalance and SpotRules.
+Each successful roll targets two to four non-overlapping spots per dimension, with random radii of 1.25 to 2.75 blocks. Limited water can yield fewer spots or none. When an active player needs a refresh, each 24,000-tick day interval gets one 70% spawn roll. Only sixteen candidate surface positions in that player's currently loaded chunk are tried, with nine local water checks each. No other loaded chunks are searched or force-loaded. Spots expire after 12,000 ticks or at the next interval, whichever comes first; failed/omitted intervals are not rerolled as players move. Clients render only nearby, visible patches (64-block range), using a faint color-only feathered overlay and three to six small bubble outlines per spot without continuous particle spawning. The layer preserves depth and framebuffer alpha, avoiding see-through holes in water. Artifact/spot tuning is named in ArtifactBalance and SpotRules.
 Spots spawn and remain visible near active players even without a fishing rod. A held rod equipped with Old Angler's Map shows a directional arrow at the top of the HUD. When the bobber enters a spot, a compact cue shows bonuses ready; once the fish has bitten with those bonuses, the cue confirms rarity and quality were boosted. Rod bending and compression animations are removed completely.
 
 ## Setup and journal refinements
@@ -176,3 +178,7 @@ The bait slot in Rod Setup uses a subdued Fishing Bait silhouette and shows **Ba
 Stillwater Hourglass has a two-minute cooldown, shown beneath its icon in Rod Setup and on the held-rod HUD. Existing five-minute cooldown saves are shortened once while preserving the original activation time. Old Angler's Map suppresses its no-spot message while a bobber is cast.
 
 Pull acceleration and speed caps are 20% stronger. Lowering the ordinary pull cutoff from 80 cm to 64 cm lets more specimens pull; high-tier minimums and crouching's quarter-strength modifier remain unchanged. Snap grace is 25% shorter, with the same rarity progression and release-to-recover behavior.
+
+Spot spawning waits until an active player stands over or looks at exposed, two-block-deep surface water in their current loaded chunk before consuming the daily roll. Dry logins no longer use up the day. Placement tries that observed water first, then a bounded coverage grid: at most sixteen candidates, without scanning other chunks or loading terrain. After an actual search or a failed chance roll, the interval remains consumed. Legacy empty spot saves get one migration reset; saved patches and subsequent omissions retain their schedule.
+
+While an active fish pull adds velocity to a grounded player, the supplied twelve-frame fishing_pull animation appears at their feet. Two small local puffs can spawn every six ticks (twelve with decreased particles, none with minimal particles). They finish within 24 ticks after pulling stops; flight, landing, pauses, and cancelled fights do not emit them. Existing artwork is unchanged.

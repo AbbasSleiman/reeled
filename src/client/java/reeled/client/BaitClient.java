@@ -86,7 +86,7 @@ public final class BaitClient {
         Text text = Text.translatable(client.player.fishHook == null
                 ? "hud.reeled.load_bait" : "hud.reeled.load_bait_reel", baitKey.getBoundKeyLocalizedText());
         int x = (context.getScaledWindowWidth() - client.textRenderer.getWidth(text)) / 2;
-        context.drawTextWithShadow(client.textRenderer, text, x, context.getScaledWindowHeight() - 75, 0xffd27f);
+        context.drawTextWithShadow(client.textRenderer, text, x, context.getScaledWindowHeight() - 75, ReeledTheme.AMBER);
     }
 
     public static void drawBadge(DrawContext context, TextRenderer font, ItemStack rod, int x, int y) {
@@ -105,7 +105,7 @@ public final class BaitClient {
         transforms.translate(8, 3, 1);
         transforms.scale(0.65f, 0.65f, 1f);
         String count = Integer.toString(bait.getCount());
-        context.drawTextWithShadow(font, count, -font.getWidth(count), 0, 0xffffff);
+        context.drawTextWithShadow(font, count, -font.getWidth(count), 0, ReeledTheme.SOFT_IVORY);
         transforms.pop();
     }
 
