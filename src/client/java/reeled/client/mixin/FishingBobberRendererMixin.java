@@ -64,14 +64,6 @@ abstract class FishingBobberRendererMixin {
         }
     }
 
-    @ModifyArg(method = RENDER, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/FishingBobberEntityRenderer;vertex(Lnet/minecraft/client/render/VertexConsumer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;IFIII)V"),
-            index = 3, require = 4)
-    private int reeled$lightFireflyBobber(int light, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true)
-                                        FishingBobberEntity bobber) {
-        return ((RodCast) bobber).reeled$bait() == Bait.FIREFLY ? 0xF000F0 : light;
-    }
-
     // The first buffer in vanilla render draws the camera-facing bobber and hook.
     @Redirect(method = RENDER, at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/client/render/VertexConsumerProvider;getBuffer(Lnet/minecraft/client/render/RenderLayer;)Lnet/minecraft/client/render/VertexConsumer;"))

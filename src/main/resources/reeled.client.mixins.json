@@ -7,9 +7,8 @@
     "DrawContextMixin",
     "FishTooltipDataMixin",
     "FishingBobberRendererMixin",
-    "FishingRodItemRendererMixin",
     "HeldFishItemRendererMixin",
-    "BugNetHeldItemMixin",
+    "ForagingHeldItemMixin",
     "CatchCameraMixin",
     "HandledScreenMixin"
   ],

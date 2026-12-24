@@ -92,7 +92,6 @@ final class FishingHud {
         recoverySurge = false;
         flashedStart = -1;
         FishingLineRenderer.clearLocalLine();
-        RodBend.clear();
     }
 
     private boolean isActive(MinecraftClient client) {
@@ -145,7 +144,6 @@ final class FishingHud {
                 && client.currentScreen == null && client.isWindowFocused() && !client.options.hudHidden;
         if (!client.isPaused()) {
             FishingLineRenderer.tickLocalLine(view.bobberId(), held, view.tension());
-            RodBend.tick(view.bobberId(), view.phase().isStruggle() ? view.tension() : 0);
         }
         if ((held != sentReelHeld || (held && ++ticksSinceReelInput >= FishingPackets.REEL_REFRESH_TICKS))
                 && ClientPlayNetworking.canSend(FishingPackets.REEL_STATE)) {

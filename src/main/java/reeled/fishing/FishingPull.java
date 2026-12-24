@@ -4,15 +4,15 @@ import reeled.fishing.FishSpecies.Rarity;
 
 /** Calculates specimen strength and the horizontal pull it applies toward a hooked bobber. */
 public final class FishingPull {
-    private static final int PULL_THRESHOLD_CM = 80;
+    private static final int PULL_THRESHOLD_CM = 64;
     private static final int REFERENCE_LENGTH_CM = 110;
     private static final float REFERENCE_STRENGTH = 0.25f;
     private static final float NORMAL_MAX_STRENGTH = 0.50f;
     private static final float HIGH_TIER_MAX_STRENGTH = 1.00f;
 
     // Acceleration is in blocks per tick squared. The speed cap is in blocks per tick.
-    private static final double ACCELERATION = 0.020;
-    private static final double MAX_SPEED = 0.050;
+    private static final double ACCELERATION = 0.024;
+    private static final double MAX_SPEED = 0.060;
     private static final double CROUCH_MULTIPLIER = 0.25;
     private static final double SLACK_DISTANCE = 0.75;
     private static final Delta NO_PULL = new Delta(0.0, 0.0);

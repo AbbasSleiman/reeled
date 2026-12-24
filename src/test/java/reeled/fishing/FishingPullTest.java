@@ -16,7 +16,7 @@ final class FishingPullTest {
     @Test
     void fishAtOrBelowTheCutoffCannotMoveThePlayer() {
         for (Rarity rarity : new Rarity[] {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
-            assertEquals(0.0f, FishingPull.strength(80, rarity));
+            assertEquals(0.0f, FishingPull.strength(64, rarity));
         }
         assertEquals(0.0f, FishingPull.strength(12, Rarity.COMMON));
         assertTrue(FishingPull.strength(45, Rarity.EPIC) > 0.0f);
@@ -27,9 +27,9 @@ final class FishingPullTest {
     @Test
     void lengthDrivesThePullWithABonusForRarity() {
         assertTrue(FishingPull.strength(81, Rarity.COMMON) > 0.0f);
-        assertEquals(1.0f / 12.0f, FishingPull.strength(90, Rarity.COMMON));
+        assertEquals(6.5f / 46.0f, FishingPull.strength(90, Rarity.COMMON));
         assertEquals(0.25f, LARGE_COD_STRENGTH);
-        assertEquals(0.15625f, FishingPull.strength(95, Rarity.RARE));
+        assertEquals(FishingPull.strength(95, Rarity.COMMON) * 1.25f, FishingPull.strength(95, Rarity.RARE));
         assertTrue(FishingPull.strength(95, Rarity.RARE) > FishingPull.strength(95, Rarity.COMMON));
         assertTrue(FishingPull.strength(110, Rarity.EPIC) > FishingPull.strength(110, Rarity.RARE));
         assertEquals(1.00f, FishingPull.strength(200, Rarity.WONDROUS));
@@ -55,7 +55,7 @@ final class FishingPullTest {
     void continuousPullStopsAddingSpeedAtTheCapEvenWithoutFriction() {
         double standing = speedAfterContinuousPull(false);
         double crouching = speedAfterContinuousPull(true);
-        assertEquals(0.0125, standing, EPSILON);
+        assertEquals(0.015, standing, EPSILON);
         assertEquals(standing * 0.25, crouching, EPSILON);
     }
 
@@ -75,6 +75,12 @@ final class FishingPullTest {
         assertEquals(new FishingPull.Delta(0.0, 0.0), FishingPull.velocityDelta(0.0, 0.0, 0.0, 0.0, LARGE_COD_STRENGTH, false));
     }
 
+    /** The shorter cutoff makes pulling catches more common, while drift acceleration increases by twenty percent. */
+    @Test void shorterFishCanPullAndTheSameReferenceFishPullsTwentyPercentHarder() {
+        assertTrue(FishingPull.strength(65, Rarity.COMMON) > 0);
+        assertTrue(FishingPull.strength(80, Rarity.COMMON) > 0);
+        assertEquals(0.006, FishingPull.velocityDelta(0, 0, 5, 0, LARGE_COD_STRENGTH, false).x(), EPSILON);
+    }
     private static double speedAfterContinuousPull(boolean crouching) {
         double velocityX = 0.0;
         double velocityZ = 0.0;

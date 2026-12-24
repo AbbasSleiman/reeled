@@ -18,8 +18,11 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import reeled.Reeled;
 import reeled.item.ReeledRodItem;
+import reeled.artifact.Artifact;
+import reeled.artifact.ArtifactItems;
+import reeled.artifact.RodArtifacts;
 
-/** Provides a synchronized Worm slot bound to the exact main-hand rod on the server. */
+/** Server-owned rod setup: one bait slot and three removable, category-restricted equipment slots. */
 public final class RodBaitMenu extends ScreenHandler {
     public static final Identifier OPEN = new Identifier(Reeled.MOD_ID, "open_rod_bait");
     public static final ExtendedScreenHandlerType<RodBaitMenu> TYPE = Registry.register(Registries.SCREEN_HANDLER,
@@ -43,24 +46,39 @@ public final class RodBaitMenu extends ScreenHandler {
         this.inventory = inventory;
         this.hotbarSlot = hotbarSlot;
         this.rod = rod;
-        SimpleInventory bait = new SimpleInventory(1);
+        SimpleInventory bait = new SimpleInventory(4);
         if (rod != null) {
             bait.setStack(0, RodBait.read(rod));
+            for (Artifact.Category category : Artifact.Category.values())
+                bait.setStack(1 + category.ordinal(), RodArtifacts.read(rod, category));
             // Commit each edit immediately. Closing the menu never creates a second copy of its contents.
             bait.addListener(changed -> {
                 if (canUse(inventory.player)) {
                     RodBait.write(rod, changed.getStack(0));
+                    for (Artifact.Category category : Artifact.Category.values())
+                        RodArtifacts.write(rod, category, changed.getStack(1 + category.ordinal()));
                     inventory.markDirty();
                 }
             });
         }
 
-        addSlot(new Slot(bait, 0, 80, 36) {
+        addSlot(new Slot(bait, 0, 122, 22) {
             @Override
             public boolean canInsert(ItemStack stack) {
                 return RodBait.accepts(stack);
             }
         });
+        for (Artifact.Category category : Artifact.Category.values()) {
+            addSlot(new Slot(bait, 1 + category.ordinal(), 96 + category.ordinal() * 26, 54) {
+                /** Equipment accepts only a single artifact matching this slot's category. */
+                @Override public boolean canInsert(ItemStack stack) {
+                    var artifact = ArtifactItems.type(stack);
+                    return artifact != null && artifact.category() == category;
+                }
+                /** Artifacts are equipped items, never stacks of parts. */
+                @Override public int getMaxItemCount() { return 1; }
+            });
+        }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
                 addSlot(new Slot(inventory, 9 + row * 9 + column, 8 + column * 18, 84 + row * 18));
@@ -82,12 +100,13 @@ public final class RodBaitMenu extends ScreenHandler {
     }
 
     private static void open(ServerPlayerEntity player) {
-        ItemStack rod = player.getMainHandStack();
+        boolean main = ReeledRodItem.isSupported(player.getMainHandStack());
+        ItemStack rod = main ? player.getMainHandStack() : player.getOffHandStack();
         if (player.currentScreenHandler != player.playerScreenHandler || !player.isAlive() || player.isSpectator()
                 || player.fishHook != null || !ReeledRodItem.isSupported(rod)) {
             return;
         }
-        int selected = player.getInventory().selectedSlot;
+        int selected = main ? player.getInventory().selectedSlot : 40;
         player.openHandledScreen(new ExtendedScreenHandlerFactory() {
             @Override
             public void writeScreenOpeningData(ServerPlayerEntity owner, PacketByteBuf buffer) {
@@ -109,8 +128,8 @@ public final class RodBaitMenu extends ScreenHandler {
     @Override
     public boolean canUse(PlayerEntity player) {
         return rod == null || (player == inventory.player && player.isAlive() && !player.isSpectator()
-                && player.fishHook == null && inventory.selectedSlot == hotbarSlot
-                && player.getMainHandStack() == rod && ReeledRodItem.isSupported(rod));
+                && player.fishHook == null && (hotbarSlot == 40 || inventory.selectedSlot == hotbarSlot)
+                && inventory.getStack(hotbarSlot) == rod && ReeledRodItem.isSupported(rod));
     }
 
     @Override
@@ -129,7 +148,7 @@ public final class RodBaitMenu extends ScreenHandler {
         }
         ItemStack stack = slot.getStack();
         ItemStack original = stack.copy();
-        if (!(index == 0 ? insertItem(stack, 1, slots.size(), true) : insertItem(stack, 0, 1, false))) {
+        if (!(index < 4 ? insertItem(stack, 4, slots.size(), true) : insertItem(stack, 0, 4, false))) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
@@ -139,4 +158,9 @@ public final class RodBaitMenu extends ScreenHandler {
         }
         return original;
     }
+
+    /** Uses the synchronized inventory stack for the client preview; no extra rod copy can be taken. */
+    public ItemStack displayRod() { return inventory.getStack(hotbarSlot); }
+    /** Lets the setup screen display the synchronized equipment without taking ownership of it. */
+    public ItemStack equippedAnomaly() { return getSlot(3).getStack(); }
 }

@@ -17,8 +17,8 @@ final class ReelFight {
     private static final int WONDROUS_GROUP_SIZE = 3;
     private static final int REEL_INPUT_LEASE_TICKS = 3 * FishingPackets.REEL_REFRESH_TICKS;
     private static final int START_TENSION = 6;
-    private static final int COMMON_SNAP_GRACE_MS = 1000;
-    private static final int SNAP_GRACE_STEP_MS = 120;
+    private static final int COMMON_SNAP_GRACE_MS = 750;
+    private static final int SNAP_GRACE_STEP_MS = 90;
     private static final int TICK_MS = 50;
     private static final int REEL_TENSION_PER_TICK = 1;
     private static final int WARNING_TENSION_PER_TICK = 2;
@@ -66,6 +66,8 @@ final class ReelFight {
     private boolean usedLandingRetry;
     private boolean unsteady;
     private Outcome outcome = Outcome.ONGOING;
+    private int pauseTicks, extraLimitTicks;
+    private java.util.function.BooleanSupplier landingProtection = () -> false;
 
     ReelFight(RandomGenerator random, float pullStrength, Rarity rarity) {
         this(random, pullStrength, rarity, RodType.BASIC);
@@ -136,7 +138,8 @@ final class ReelFight {
         if (outcome != Outcome.ONGOING) {
             return outcome;
         }
-        if (++elapsedTicks >= FIGHT_LIMIT_TICKS && !repeatLandings) {
+        if (pauseTicks > 0 && phase.isStruggle()) { pauseTicks--; return outcome; }
+        if (++elapsedTicks >= FIGHT_LIMIT_TICKS + extraLimitTicks && !repeatLandings) {
             outcome = Outcome.ESCAPED;
             return outcome;
         }
@@ -282,8 +285,8 @@ final class ReelFight {
 
     private void missLanding() {
         if (usedLandingRetry && !repeatLandings) {
-            outcome = Outcome.ESCAPED;
-            return;
+            if (!landingProtection.getAsBoolean()) { outcome = Outcome.ESCAPED; return; }
+            extraLimitTicks += reeled.artifact.ArtifactBalance.SECOND_CHANCE_EXTRA_TICKS;
         }
         usedLandingRetry = true;
         stamina = recoveryStamina;
@@ -309,13 +312,22 @@ final class ReelFight {
 
     /** The warning starts with a splash and repeats it halfway to the surge. */
     boolean isWarningPulse() {
-        return phase == Phase.WARNING && (phaseTicks() == 0 || phaseTicks() == WARNING_TICKS / 2);
+        return !isPaused() && phase == Phase.WARNING && (phaseTicks() == 0 || phaseTicks() == WARNING_TICKS / 2);
     }
 
     FishingPackets.View view(int bobberId) {
         // Show each fresh fight at 100% and round up so the meter reaches zero at the landing transition.
         int staminaPercent = (stamina * FishingPackets.METER_MAX + startingStamina - 1) / startingStamina;
         return new FishingPackets.View(bobberId, phase, elapsedTicks, phaseStartTick, staminaPercent, tension,
-                phase == Phase.LANDING ? landingRound() : TimingBar.Round.EMPTY, pullStrength, unsteady);
+                phase == Phase.LANDING ? landingRound() : TimingBar.Round.EMPTY, isPaused() ? 0 : pullStrength, unsteady);
     }
+
+    /** Installs a server-owned, cooldown-backed escape prevention callback. */
+    void protectLanding(java.util.function.BooleanSupplier protection) { landingProtection = protection; }
+    /** Freezes struggle clocks and mechanics only, leaving landing input and results authoritative. */
+    void pause(int ticks) { if (phase.isStruggle()) pauseTicks = Math.max(pauseTicks, ticks); }
+    /** Exposes the pause to bobber movement and synchronized player-pull feedback. */
+    boolean isPaused() { return pauseTicks > 0; }
+    /** Only the server's Hourglass effect can invoke this automatic catch path. */
+    Outcome autoLand() { if (outcome == Outcome.ONGOING) outcome = Outcome.CAUGHT; return outcome; }
 }

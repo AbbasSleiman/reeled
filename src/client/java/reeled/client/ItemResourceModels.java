@@ -22,7 +22,7 @@ final class ItemResourceModels {
             if (fish.canCook()) add(models, "cooked_" + id.getPath(), "fish/cooked");
         }
         for (Bait bait : Bait.values()) add(models, bait.id(), "bait");
-        add(models, "wooden_bug_net", "bait");
+        for (var artifact : reeled.artifact.Artifact.values()) add(models, artifact.id(), "artifacts");
         for (RodType rod : RodType.values()) {
             if (rod == RodType.BASIC) continue;
             add(models, rod.id(), "rods");

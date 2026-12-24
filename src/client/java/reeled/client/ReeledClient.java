@@ -28,7 +28,8 @@ public final class ReeledClient implements ClientModInitializer {
         ItemResourceModels.register();
         RodVisuals.register();
         BaitClient.register();
-        BugNetAnimation.register();
+        WaterInsightClient.register();
+        ForagingClient.register();
         new FishLandingRenderer().register();
         FishTooltip.register();
         FishSlotFrame.register();

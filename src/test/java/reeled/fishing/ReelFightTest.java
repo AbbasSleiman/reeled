@@ -226,9 +226,9 @@ final class ReelFightTest {
 
     @Test
     void fullTensionGraceUsesRarityAndResetsOnRelease() {
-        assertEquals(20, ReelFight.snapGraceTicks(Rarity.COMMON));
-        assertEquals(16, ReelFight.snapGraceTicks(Rarity.RARE));
-        assertEquals(6, ReelFight.snapGraceTicks(Rarity.WONDROUS));
+        assertEquals(15, ReelFight.snapGraceTicks(Rarity.COMMON));
+        assertEquals(12, ReelFight.snapGraceTicks(Rarity.RARE));
+        assertEquals(5, ReelFight.snapGraceTicks(Rarity.WONDROUS));
         for (Rarity rarity : Rarity.values()) {
             ReelFight fight = new ReelFight(new Random(27), SPECIMEN_PULL, rarity);
             fight.updateGrip(true);

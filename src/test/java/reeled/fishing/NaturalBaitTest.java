@@ -11,14 +11,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Checks natural bait probabilities and the cost of each fight outcome. */
 final class NaturalBaitTest {
     @Test
-    void eachBaitBoostsRarerFishWithoutChangingTheEligiblePool() {
-        for (Bait bait : Bait.values()) {
+    void ordinaryFishingBaitHasNoHiddenRarityBonus() {
+        for (Bait bait : java.util.List.of(Bait.FISHING)) {
             int total = FishCatalog.SPECIES.stream().filter(fish -> fish.habitats().contains(Habitat.DEEP_OCEAN))
                     .mapToInt(fish -> fish.rarity().catchWeight()).sum();
             var fish = FishCatalog.select(Habitat.DEEP_OCEAN, bait, new Random(0) {
                 @Override
                 public int nextInt(int bound) {
-                    assertTrue(bound > total * 100);
+                    assertEquals(total * 100, bound);
                     return bound - 1;
                 }
             }).orElseThrow();
@@ -28,6 +28,12 @@ final class NaturalBaitTest {
                         .habitats().contains(Habitat.RIVER));
             }
         }
+    }
+
+    /** Insects are recipe ingredients, never alternate bait types or rarity upgrades. */
+    @Test void insectsCannotDirectlyHookFish() {
+        for (Bait insect : java.util.List.of(Bait.WORM, Bait.CRICKET, Bait.GRUB))
+            assertTrue(FishCatalog.select(Habitat.RIVER, insect, new Random(1)).isEmpty());
     }
 
     @Test

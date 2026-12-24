@@ -51,7 +51,7 @@ final class PlannedFishTest {
     @Test
     void everyEligibleSpeciesOwnsExactlyItsWeightedIntervalForEveryHabitatAndBait() {
         for (Habitat habitat : Habitat.values()) {
-            for (Bait bait : Bait.values()) {
+            for (Bait bait : java.util.List.of(Bait.FISHING)) {
                 List<FishSpecies> pool = FishCatalog.SPECIES.stream()
                         .filter(fish -> fish.habitats().contains(habitat) && bait.satisfies(fish.bait())).toList();
                 int total = pool.stream().mapToInt(fish -> weight(fish, bait)).sum();
@@ -72,7 +72,7 @@ final class PlannedFishTest {
                 .findFirst().orElseThrow();
         assertEquals(rarity, fish.rarity(), name);
         assertEquals(Set.of(habitats), fish.habitats(), name);
-        assertEquals(Bait.WORM, fish.bait(), name);
+        assertEquals(Bait.FISHING, fish.bait(), name);
         assertEquals(1, fish.rarity().maxStackSize(), name);
         assertTrue(fish.minLengthCm() > 0 && fish.maxLengthCm() > fish.minLengthCm(), name);
         assertTrue(fish.minWeightGrams() > 0 && fish.maxWeightGrams() > fish.minWeightGrams(), name);
@@ -87,7 +87,7 @@ final class PlannedFishTest {
     }
 
     private static int weight(FishSpecies fish, Bait bait) {
-        return fish.rarity().catchWeight() * bait.weightMultiplier(fish.rarity());
+        return fish.rarity().catchWeight() * 100;
     }
 
     private static FishSpecies select(Habitat habitat, Bait bait, int roll, int total) {

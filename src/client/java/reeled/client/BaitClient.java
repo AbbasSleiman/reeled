@@ -66,7 +66,7 @@ public final class BaitClient {
             }
             while (baitKey.wasPressed()) {
                 if (client.currentScreen == null && client.player != null && client.player.fishHook == null
-                        && ReeledRodItem.isSupported(client.player.getMainHandStack())
+                        && (ReeledRodItem.isSupported(client.player.getMainHandStack()) || ReeledRodItem.isSupported(client.player.getOffHandStack()))
                         && ClientPlayNetworking.canSend(RodBaitMenu.OPEN)) {
                     ClientPlayNetworking.send(RodBaitMenu.OPEN, PacketByteBufs.empty());
                 }
@@ -115,7 +115,7 @@ public final class BaitClient {
         transforms.push();
         motion.alignBait(transforms, client);
         client.getItemRenderer().renderItem(HOOK_BAIT.get(bait), ModelTransformationMode.FIXED,
-                bait == Bait.FIREFLY ? 0xF000F0 : light,
+                light,
                 OverlayTexture.DEFAULT_UV, transforms, buffers, bobber.getWorld(), bobber.getId());
         transforms.pop();
     }

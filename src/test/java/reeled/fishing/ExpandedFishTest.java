@@ -29,7 +29,7 @@ final class ExpandedFishTest {
             for (String name : group.getValue()) {
                 FishSpecies fish = fish(name);
                 assertEquals(rarity, fish.rarity(), name);
-                assertEquals(Bait.WORM, fish.bait(), name);
+                assertEquals(Bait.FISHING, fish.bait(), name);
                 assertTrue(fish.canCook(), name);
                 assertEquals(rarity == Rarity.COMMON ? 1 : rarity == Rarity.UNCOMMON ? 2 : 3,
                         fish.foodOverride().hunger(), name);

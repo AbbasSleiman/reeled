@@ -1,0 +1,18 @@
+{
+  "result": {
+    "count": 1,
+    "item": "reeled:fishing_bait"
+  },
+  "ingredients": [
+    {
+      "tag": "reeled:insects"
+    },
+    {
+      "tag": "reeled:insects"
+    },
+    {
+      "tag": "reeled:insects"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless"
+}

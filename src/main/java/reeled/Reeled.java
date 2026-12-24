@@ -19,6 +19,9 @@ public final class Reeled implements ModInitializer {
         RodBaitMenu.register();
         FishingSounds.register();
         FishingSessions.register();
+        reeled.item.InsectForaging.register();
+        reeled.artifact.ArtifactLoot.register();
+        reeled.spot.WaterInsight.register();
         LOGGER.info("Reeled initialized.");
     }
 }

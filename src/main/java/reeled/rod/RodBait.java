@@ -20,6 +20,13 @@ public final class RodBait {
         if (tag == null || !tag.contains("Count", NbtElement.BYTE_TYPE)) {
             return ItemStack.EMPTY;
         }
+        // Previously loaded insect bait is upgraded in place, including removed Leech/Firefly IDs.
+        // Reading does not grant another stack; the next setup edit/catch commits the migrated bait.
+        String old = tag.getString("id");
+        if (java.util.Set.of("reeled:worm", "reeled:cricket", "reeled:grub", "reeled:leech", "reeled:firefly").contains(old)) {
+            int count = tag.getByte("Count");
+            return count > 0 && count <= 64 ? new ItemStack(ReeledItems.bait(reeled.fishing.FishSpecies.Bait.FISHING), count) : ItemStack.EMPTY;
+        }
         ItemStack bait = ItemStack.fromNbt(tag);
         return accepts(bait) && bait.getCount() <= bait.getMaxCount() ? bait : ItemStack.EMPTY;
     }

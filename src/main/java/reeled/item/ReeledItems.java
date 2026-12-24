@@ -40,17 +40,11 @@ public final class ReeledItems {
         List<Item> equipmentItems = new ArrayList<>();
         List<Item> rodItems = new ArrayList<>();
         for (Bait bait : Bait.values()) {
-            Item item = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, bait.id()), new Item(new Item.Settings()) {
-                @Override
-                public void appendTooltip(ItemStack stack, World world, List<Text> tooltip, TooltipContext context) {
-                    tooltip.add(baitBonus(bait).copy().formatted(Formatting.GREEN));
-                    tooltip.add(Text.translatable("bait.reeled.eligible_rarities").formatted(Formatting.GRAY));
-                }
-            });
+            Item item = Registry.register(Registries.ITEM, new Identifier(Reeled.MOD_ID, bait.id()), new Item(new Item.Settings()));
             BAITS.put(bait, item);
         }
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> BAITS.values().forEach(entries::add));
-        BugNets.register(equipmentItems);
+        reeled.artifact.ArtifactItems.register(equipmentItems);
         equipmentItems.add(journal);
         for (RodType type : RodType.values()) {
             if (type != RodType.BASIC) {
@@ -96,7 +90,7 @@ public final class ReeledItems {
                 .build());
         Registry.register(Registries.ITEM_GROUP, new Identifier(Reeled.MOD_ID, "baits"), FabricItemGroup.builder()
                 .displayName(Text.translatable("itemGroup.reeled.baits"))
-                .icon(() -> new ItemStack(worm()))
+                .icon(() -> new ItemStack(bait(Bait.FISHING)))
                 .entries((context, entries) -> BAITS.values().forEach(entries::add))
                 .build());
         Registry.register(Registries.ITEM_GROUP, new Identifier(Reeled.MOD_ID, "fishing_rods"), FabricItemGroup.builder()
@@ -120,7 +114,7 @@ public final class ReeledItems {
     }
 
     public static Text baitBonus(Bait bait) {
-        return Text.translatable("bait.reeled.catch_weight", bait.rarityBonusPercent());
+        return Text.translatable(bait == Bait.FISHING ? "bait.reeled.plain" : "bait.reeled.ingredient");
     }
 
     public static Item bait(Bait type) {
@@ -128,14 +122,8 @@ public final class ReeledItems {
     }
 
     public static Bait baitType(ItemStack stack) {
-        for (var entry : BAITS.entrySet()) {
-            if (stack.isOf(entry.getValue())) {
-                return entry.getKey();
-            }
-        }
-        return null;
+        return stack.isOf(bait(Bait.FISHING)) ? Bait.FISHING : null;
     }
-
     public static Item journal() { return journal; }
 
     /** Returns the catalog entry for both raw and cooked fish. */

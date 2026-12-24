@@ -6,7 +6,7 @@ Read [AGENTS.md](AGENTS.md) for the agreed feature direction and coding principl
 
 ## Fishing rods
 
-The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to load bait before casting. The rod icon shows the loaded bait and count. Casting without bait shows a persistent reminder above the HUD until bait is loaded in the bait menu or a baited rod is ready in that hand; it shows your configured bait key and reminds you to reel in first. Bait goes in the rod and is spent on a successful landing.
+The vanilla fishing rod is the basic rod. Hold any rod in your main hand and press **B** (configurable under Controls) to open Rod Setup before casting. It shows the rod, one bait slot, and Revelation/Fortune/Anomaly equipment slots. All artifacts are removable items, separate from enchantments. The rod icon shows the loaded bait and count. Casting without bait shows a persistent reminder above the HUD until bait is loaded in the bait menu or a baited rod is ready in that hand; it shows your configured bait key and reminds you to reel in first. Bait goes in the rod and is spent on a successful landing.
 
 | Rod | Recipe | Effect |
 | --- | --- | --- |
@@ -19,13 +19,13 @@ The vanilla fishing rod is the basic rod. Hold any rod in your main hand and pre
 All normal rods share the same catch eligibility and rarity weights. Their strength bonus only reduces fish stamina.
 ## Try the fishing prototype
 
-1. Load bait into the fishing rod before casting. In Survival, left-click dirt, grass, mud, or lily pads with a bug net to scoop bait. The Wooden Bug Net takes 1 second and gives one insect per completed sweep. Each block position has a randomly chosen lifetime supply of 2-7 insects, shared by all players and saved per dimension. Depleted positions cannot be swept again, even after reloading or replacing the block. A forward dip and recovery animation replaces the scoop progress bar. Pick up bait where it drops from the target block. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after a random 5-35 seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
-2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. Fish longer than **0.80 m** can pull you toward the bobber during the struggle. Epic and higher fish pull harder and can pull even at smaller sizes. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. Plant your feet while reeling. Moving stops the fish from tiring and makes tension climb faster. At full tension the meter turns red and the rod tip bends. Release before the line snaps. Common fish give you one second at full tension, with 0.12 seconds less per rarity tier, rounded up to a server tick.
+1. Load bait into the fishing rod before casting. With an empty main hand, hold **R** (remappable) while looking at dirt, grass, mud, or lily pads to forage insects. Each cycle takes one second and grants one insect. Each block position has a randomly chosen lifetime supply of 2-7 insects, shared by all players and saved per dimension. Depleted positions cannot be swept again, even after reloading or replacing the block. A slow hand movement shows collection. Releasing the key or changing target cancels a partial cycle. Combine any three Worms, Crickets, or Grubs in any order to craft one ordinary Fishing Bait, with no trait or rarity bonus. Pick up bait where it drops from the target block. Cast into water. The bobber drifts around the cast point. A splash and two meters appear after a random 5-35 seconds in water. A hooked fish pulls the bobber within one to two blocks of that point, or up to three blocks for a very large, strong catch.
+2. Hold **Attack** (left mouse button by default) to tire the fish and draw the line taut. Fish longer than **0.64 m** can pull you toward the bobber during the struggle. Epic and higher fish pull harder and can pull even at smaller sizes. **Crouch** to reduce the pull to a quarter. Two splashes signal a surge. Release Attack to lower tension and let the line sag, then hold again once the fish settles. Plant your feet while reeling. Moving stops the fish from tiring and makes tension climb faster. At full tension the meter turns red; the rod itself stays rigid. Release before the line snaps. Common fish give you 0.75 seconds at full tension, with 0.09 seconds less per rarity tier, rounded up to a server tick.
 3. When the fish runs out of stamina, stand still, release the button, and click when the moving line is inside the active target. On a miss or timeout, the fish can surge and recover stamina. Tire it out again to retry.
 
 Common through Rare fish can escape after 25 seconds. Each rarity has its own target color and a narrower target than the tier below it. Epic and higher fish alternate quick and slow sweeps and return to the struggle after every missed or expired landing without an overall time limit. Epic requires two hits, Legendary 3–5, Mythic 3–6, and Wondrous 5–7. Hit any visible target. The marker keeps sweeping as each hit replaces its target whenever more hits remain. A Legendary or higher catch adds a gentle first person zoom and small pulses of rarity colored particles for three seconds. Use the rod again during a fight to retract and let the fish go. A resolved fight uses one point of normal rod durability. When a fish is landed, it splashes out of the water and jumps toward the player.
 
-This slice uses vanilla casting and bobber movement. Lure and Luck of the Sea have no effect on the prototype. Use matching Reeled builds on the client and server for the fight HUD and input. Longer fish pull harder, and rarity adds a small bonus. A maximum-length Common Cod pulls at a quarter of the previous prototype strength.
+This slice uses vanilla casting and bobber movement. Lure shortens bite waits and Luck of the Sea improves higher-rarity weights, stacking with eligible Fortune and spot effects. Use matching Reeled builds on the client and server for the fight HUD and input. Longer fish pull harder, and rarity adds a small bonus. A maximum-length Common Cod pulls at a quarter of the previous prototype strength.
 
 | Fish | Rarity | Prototype habitat | Food |
 | --- | --- | --- | --- |
@@ -81,7 +81,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.12.0-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.13.3-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -131,12 +131,48 @@ The author identity, project links, and Reeled license have not been chosen, so 
 - [Yarn mapping documentation](https://maven.fabricmc.net/docs/yarn-1.20.1+build.10/)
 - [Loom 1.6's Gradle 8.6 wrapper configuration](https://github.com/FabricMC/fabric-loom/blob/1.6/gradle/wrapper/gradle-wrapper.properties)
 
-The catalog now includes 95 species. The ten added Rare fish cook in a furnace, smoker, or campfire; the fourteen added Epic and higher fish have no cooking forms. Species eligibility remains habitat-aware and accepts the existing natural baits. Legendary, Mythic, and Wondrous additions use their supplied animated sprites and static journal silhouettes. Rare and Epic additions without supplied textures share existing fish artwork until their sprites are provided.
+The catalog now includes 95 species. The ten added Rare fish cook in a furnace, smoker, or campfire; the fourteen added Epic and higher fish have no cooking forms. Species eligibility remains habitat-aware and accepts the existing Fishing Bait and insect ingredients. Legendary, Mythic, and Wondrous additions use their supplied animated sprites and static journal silhouettes. Rare and Epic additions without supplied textures share existing fish artwork until their sprites are provided.
 
-The journal overview keeps a large 4-by-4 grid. Use its arrows (or Left/Right and Page Up/Page Down) to browse 16 fish at a time. Click a fish for its existing record view; returning to the overview keeps your grid page. The newest 40 fish share overlapping freshwater or ocean habitats and use the existing natural baits, food rules, and cooking methods. Pending artwork can be added directly as `textures/item/fish/raw/raw_<fish>.png` and `textures/item/fish/cooked/cooked_<fish>.png` under `assets/reeled/`. Missing PNGs currently use Minecraft's missing-texture visual; they do not prevent item registration or fishing.
+The journal overview keeps a large 4-by-4 grid. Use its arrows (or Left/Right and Page Up/Page Down) to browse 16 fish at a time. Click a fish for its existing record view; returning to the overview keeps your grid page. The newest 40 fish share overlapping freshwater or ocean habitats and use the existing Fishing Bait and insect ingredients, food rules, and cooking methods. Pending artwork can be added directly as `textures/item/fish/raw/raw_<fish>.png` and `textures/item/fish/cooked/cooked_<fish>.png` under `assets/reeled/`. Missing PNGs currently use Minecraft's missing-texture visual; they do not prevent item registration or fishing.
 
-Creative inventory tabs: **Reeled: Fish** lists species from Common to Wondrous, with cooked forms beside their raw fish (including cataloged vanilla fish). **Reeled: Baits** contains the natural baits. **Reeled: Fishing Rods** contains the basic vanilla rod and all Reeled rods. **Reeled: Equipment** contains the Wooden Bug Net and Fish Journal. Fireflies have no innate enchantment glint. Iron Bug Nets, Iron Sticks, and Reinforced String have been removed.
+Creative inventory tabs: **Reeled: Fish** lists species from Common to Wondrous, with cooked forms beside their raw fish (including cataloged vanilla fish). **Reeled: Baits** contains the Fishing Bait and insect ingredients. **Reeled: Fishing Rods** contains the basic vanilla rod and all Reeled rods. **Reeled: Equipment** contains the Fish Journal and twelve artifacts. Leech, Firefly, and the Wooden Bug Net are removed. Iron Bug Nets, Iron Sticks, and Reinforced String have been removed.
 
-Held fish visuals: Wondrous +30%, Legendary +25%, Mythic +20%. Epic and lower scale from +0% to +20%, averaging their length and weight positions within their species ranges. Unmeasured lower-tier fish stay at normal size; stacks display the next individual specimen, not total weight. This applies in first and third person hands only. The basic vanilla rod uses the vanilla red-and-white float with enlarged bobber motion, hook bait, and bite dip like the other rods.
+Held fish visuals: measured catches of every rarity scale from 90% to 150% of normal size, averaging their length and weight positions within their species ranges. The largest measured fish gain 30 percentage points over the former 120% cap; the smallest shrink only 10%. Unmeasured fish retain their existing baselines (Wondrous 130%, Legendary 125%, Mythic 120%, other tiers 100%); stacks display the next individual specimen, not total weight. This applies in first and third person hands only. The basic vanilla rod uses the vanilla red-and-white float with enlarged bobber motion, hook bait, and bite dip like the other rods.
 
 The three specialty rods (Rainforest, Riverwood, Deepwater) are removed. Iron, Copper, Gold, Diamond, and Netherite use one shared float silhouette with matching material palettes. All ordinary rods use gray-white string lines. Netherite uses a blaze-orange/gold line with 65% more width. Editable bobbers and PNG exports live in art/rods/bobbers.
+
+## First-wave artifacts
+
+Equip one artifact in each category through **B**. The first three entries in each row are craftable from existing materials; the last is found through successful fishing (1% shared extra roll) or dungeon, mineshaft, shipwreck treasure, and buried treasure chests (4% shared extra pool). Existing chest rewards are preserved.
+
+| Category | Artifact | Effect |
+| --- | --- | --- |
+| Revelation | Old Angler's Map | A rotating HUD arrow and distance to the closest active spot in this dimension, while holding the equipped rod. |
+| Revelation | Watersight Lens | Compact left-side strip of fish sprites possible in targeted water, rotating when needed. |
+| Revelation | Tide Reader | Target water's habitat, day/night, rain, and sky exposure. |
+| Revelation | Specimen Whisperer | Approximate possible length ranges. Loot only. |
+| Fortune | Gilded Scale | +20% higher-rarity selection weight. |
+| Fortune | Starfall Bead | +15% Epic-or-higher selection weight. |
+| Fortune | Fortune Knot | +2% per catch below Rare, up to +30%; Rare+ resets the streak. |
+| Fortune | Nightglass Charm | +25% higher-rarity selection weight at night. Loot only. |
+| Anomaly | Twin Current Idol | 20% chance for two separately measured fish of the same species; both require a successful landing. |
+| Anomaly | Stillwater Hourglass | Automatically lands one hooked fish after one second; two-minute cooldown. |
+| Anomaly | Second Chance Token | Prevents one otherwise losing landing miss, with ten seconds of extra fight time; three-minute cooldown. |
+| Anomaly | Borrowed Moment | Pauses warning/surge struggle for two seconds; 90-second cooldown. Loot only. |
+
+Cooldowns/streaks are saved per player and cannot be reset by swapping rods or relogging. Luck of the Sea adds 10% higher-rarity weight per level and stacks with Fortune. Lure subtracts five seconds per level from bite waits (minimum one second). Unbreaking's normal durability behavior is unchanged. Every effect still respects habitat eligibility. No additional planned artifact concepts are implemented in this wave.
+
+## Favorable water spots
+
+An irregular patch is only slightly lighter than its surrounding water, with a feathered edge and faint floating bubble outlines. The original water color and animation remain visible underneath. Fishing inside gives **+25% higher-rarity selection weight** and improves both length and weight by **15% of their remaining distance to the species maximum**. Fortune and Luck can combine with this; species limits and habitats remain unchanged.
+
+At most one exists per dimension. When an active player needs a refresh, each 24,000-tick day interval gets one 70% spawn roll. Only sixteen candidate surface positions in that player's currently loaded chunk are tried, with nine local water checks each. No other loaded chunks are searched or force-loaded. Spots expire after 12,000 ticks or at the next interval, whichever comes first; failed/omitted intervals are not rerolled as players move. Clients render only a nearby, visible patch (64-block range), using a faint color-only feathered overlay and three small bubble outlines without continuous particle spawning. The layer preserves depth and framebuffer alpha, avoiding see-through holes in water. Artifact/spot tuning is named in ArtifactBalance and SpotRules.
+Spots spawn and remain visible near active players even without a fishing rod. A held rod equipped with Old Angler's Map shows a directional arrow at the top of the HUD. When the bobber enters a spot, a compact cue shows bonuses ready; once the fish has bitten with those bonuses, the cue confirms rarity and quality were boosted. Rod bending and compression animations are removed completely.
+
+## Setup and journal refinements
+
+The bait slot in Rod Setup uses a subdued Fishing Bait silhouette and shows **Bait** only on hover. The bait journal page contains only ordinary Fishing Bait and its effect-free description; insect ingredients and crafting instructions are omitted from both interfaces. The existing shapeless three-insect crafting recipe is unchanged. A simple **Artifacts** journal tab lists all twelve artifacts, their effects, and either their synchronized recipe ingredients or fishing/chest sources.
+
+Stillwater Hourglass has a two-minute cooldown, shown beneath its icon in Rod Setup and on the held-rod HUD. Existing five-minute cooldown saves are shortened once while preserving the original activation time. Old Angler's Map suppresses its no-spot message while a bobber is cast.
+
+Pull acceleration and speed caps are 20% stronger. Lowering the ordinary pull cutoff from 80 cm to 64 cm lets more specimens pull; high-tier minimums and crouching's quarter-strength modifier remain unchanged. Snap grace is 25% shorter, with the same rarity progression and release-to-recover behavior.

@@ -36,7 +36,9 @@ public final class FishJournalScreen extends Screen {
     private final FishJournalGrid grid = new FishJournalGrid(FishCatalog.SPECIES);
     private final Map<String, Integer> detailSpreads = new HashMap<>();
     private int gridPage;
-    private boolean baitsTab;
+    private enum Tab { FISH, BAIT, ARTIFACTS }
+    private Tab journalTab = Tab.FISH;
+    private final ArtifactJournalPage artifactPage = new ArtifactJournalPage();
     private record SpriteSize(int width, int height) {}
     private final Map<Identifier, SpriteSize> staticTextures = new HashMap<>();
     private int spread;
@@ -203,22 +205,14 @@ public final class FishJournalScreen extends Screen {
         }
     }
 
+    /** The bait section contains only Fishing Bait, with no insect list or crafting instructions. */
     private void baits(DrawContext ctx) {
-        heading(ctx, 81, Text.translatable("journal.reeled.baits"), false);
-        heading(ctx, 227, Text.translatable("journal.reeled.bait_effect"), true);
-        Bait[] entries = Bait.values();
-        for (int i = 0; i < entries.length; i++) {
-            Bait bait = entries[i];
-            int x = i < 3 ? 81 : 227;
-            int y = 39 + (i % 3) * 41;
-            art(ctx, x - 55, y, 0, 50, 24, 24);
-            ctx.drawItem(new ItemStack(ReeledItems.bait(bait)), x - 51, y + 4);
-            label(ctx, ReeledItems.bait(bait).getName(), x + 14, y, 83, TEAL);
-            label(ctx, ReeledItems.baitBonus(bait), x + 14, y + 10, 83, INK);
-            label(ctx, Text.translatable("bait.reeled.eligible_rarities"), x + 14, y + 20, 83, INK);
-        }
+        heading(ctx, 81, ReeledItems.bait(Bait.FISHING).getName(), false);
+        var matrix = ctx.getMatrices(); matrix.push(); matrix.translate(57, 53, 0); matrix.scale(3, 3, 1);
+        ctx.drawItem(new ItemStack(ReeledItems.bait(Bait.FISHING)), 0, 0); matrix.pop();
+        label(ctx, Text.translatable("bait.reeled.plain"), 227, 58, 112, INK);
+        label(ctx, Text.translatable("bait.reeled.all_waters"), 227, 80, 112, INK);
     }
-
     private void tab(DrawContext ctx, int x, int mx, int my, String key, boolean selected) {
         boolean hovered = contains(mx, my, x, 190, 54, 14);
         ctx.fill(x, 190, x + 54, 204, selected ? 0xff155453 : hovered ? 0xffefc78c : 0xffe4ba83);
@@ -264,8 +258,11 @@ public final class FishJournalScreen extends Screen {
         ctx.getMatrices().translate(x, y, 0);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         ctx.drawTexture(BOOK, 0, 0, 0, 0, 308, 212, 308, 212);
-        if (baitsTab) {
+        if (journalTab == Tab.BAIT) {
             baits(ctx);
+        } else if (journalTab == Tab.ARTIFACTS) {
+            artifactPage.render(ctx, textRenderer, mx, my);
+            hint = artifactPage.hint();
         } else if (spread == 0) {
             overview(ctx, mx, my);
         } else {
@@ -276,12 +273,13 @@ public final class FishJournalScreen extends Screen {
             boolean home = link(mx, my, 111, 169, 23, 16, 0);
             art(ctx, 111, 169, home ? 134 : 108, 50, 23, 16);
         }
-        if (!baitsTab && spread > 0 && spread < last()) {
+        if (journalTab == Tab.FISH && spread > 0 && spread < last()) {
             boolean next = link(mx, my, 262, 169, 24, 16, spread + 1);
             art(ctx, 262, 169, 80, next ? 70 : 50, 24, 16);
         }
-        tab(ctx, 26, mx, my, "journal.reeled.fish_tab", !baitsTab);
-        tab(ctx, 83, mx, my, "journal.reeled.baits", baitsTab);
+        tab(ctx, 26, mx, my, "journal.reeled.fish_tab", journalTab == Tab.FISH);
+        tab(ctx, 83, mx, my, "journal.reeled.baits", journalTab == Tab.BAIT);
+        tab(ctx, 140, mx, my, "journal.reeled.artifacts", journalTab == Tab.ARTIFACTS);
         ctx.getMatrices().pop();
         if (hint != null) {
             ctx.drawOrderedTooltip(textRenderer, textRenderer.wrapLines(hint, 180), mouseX, mouseY);
@@ -301,16 +299,17 @@ public final class FishJournalScreen extends Screen {
     @Override public boolean mouseClicked(double x, double y, int button) {
         int mx = (int) x - (width - 308) / 2;
         int my = (int) y - (height - 212) / 2;
-        if (button == 0 && (contains(mx, my, 26, 190, 54, 14) || contains(mx, my, 83, 190, 54, 14))) {
-            baitsTab = mx >= 83;
+        if (button == 0 && (contains(mx, my, 26, 190, 54, 14) || contains(mx, my, 83, 190, 54, 14) || contains(mx, my, 140, 190, 54, 14))) {
+            journalTab = mx >= 140 ? Tab.ARTIFACTS : mx >= 83 ? Tab.BAIT : Tab.FISH;
             hover = -1;
             return true;
         }
-        if (button == 0 && !baitsTab && spread == 0 && (hover == GRID_PREVIOUS || hover == GRID_NEXT)) {
+        if (button == 0 && journalTab == Tab.ARTIFACTS && artifactPage.click(mx, my)) return true;
+        if (button == 0 && journalTab == Tab.FISH && spread == 0 && (hover == GRID_PREVIOUS || hover == GRID_NEXT)) {
             turnGrid(gridPage + (hover == GRID_PREVIOUS ? -1 : 1));
             return true;
         }
-        if (button == 0 && !baitsTab && hover >= 0) {
+        if (button == 0 && journalTab == Tab.FISH && hover >= 0) {
             turn(hover);
             return true;
         }
@@ -319,15 +318,15 @@ public final class FishJournalScreen extends Screen {
 
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
         if (key == GLFW.GLFW_KEY_B) {
-            baitsTab = !baitsTab;
+            journalTab = journalTab == Tab.BAIT ? Tab.FISH : Tab.BAIT;
             hover = -1;
             return true;
         }
-        if (baitsTab && key != GLFW.GLFW_KEY_HOME) {
+        if (journalTab != Tab.FISH && key != GLFW.GLFW_KEY_HOME) {
             return super.keyPressed(key, scan, modifiers);
         }
         if (key == GLFW.GLFW_KEY_HOME) {
-            baitsTab = false;
+            journalTab = Tab.FISH;
         }
         switch (key) {
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_PAGE_UP -> {

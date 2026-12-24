@@ -13,7 +13,11 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
         return foodOverride != null || id.equals("minecraft:cod");
     }
 
-    public Measurements rollMeasurements(RandomGenerator random) {
+    /** Preserves the ordinary specimen distribution when no quality modifier is present. */
+    public Measurements rollMeasurements(RandomGenerator random) { return rollMeasurements(random, 0); }
+
+    /** Lifts both size and weight inside a favorable spot without exceeding species limits. */
+    public Measurements rollMeasurements(RandomGenerator random, double quality) {
         double size = random.nextDouble();
         // Bias Common catches toward the lower end without removing the largest possible specimens.
         if (rarity == Rarity.COMMON) {
@@ -23,7 +27,7 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
         // Length and weight share a size roll, with some independent variation in weight.
         double weightFraction = 0.8 * size + 0.2 * random.nextDouble();
         int weightGrams = minWeightGrams + (int) Math.round((maxWeightGrams - minWeightGrams) * weightFraction);
-        return new Measurements(lengthCm, weightGrams);
+        return new Measurements(reeled.artifact.ArtifactBalance.improve(lengthCm, minLengthCm, maxLengthCm, quality), reeled.artifact.ArtifactBalance.improve(weightGrams, minWeightGrams, maxWeightGrams, quality));
     }
 
     public enum Rarity {
@@ -56,15 +60,13 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
     }
 
     public enum Bait {
-        WORM("worm", 5), CRICKET("cricket", 10), GRUB("grub", 8),
-        LEECH("leech", 12), FIREFLY("firefly", 18);
+        FISHING("fishing_bait"), WORM("worm"), CRICKET("cricket"), GRUB("grub");
 
         private final String id;
-        private final int bonus;
 
-        Bait(String id, int bonus) {
+        Bait(String id) {
             this.id = id;
-            this.bonus = bonus;
+
         }
 
         private static final Bait[] TYPES = values();
@@ -82,16 +84,9 @@ public record FishSpecies(String id, Rarity rarity, Set<Habitat> habitats, Bait 
 
         // Existing species require ordinary water bait. Future special requirements can match explicitly here.
         boolean satisfies(Bait required) {
-            return required == WORM || this == required;
+            return this == FISHING;
         }
 
-        public int rarityBonusPercent() {
-            return bonus;
-        }
-
-        int weightMultiplier(Rarity rarity) {
-            return rarity == Rarity.COMMON ? 100 : 100 + bonus;
-        }
     }
 
     public enum FoodEffect {

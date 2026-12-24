@@ -52,7 +52,7 @@ final class RodTypeTest {
     }
     private static void assertPool(RodType rod, Habitat habitat) {
         var eligible = FishCatalog.SPECIES.stream()
-                .filter(fish -> fish.bait() == Bait.WORM && fish.habitats().contains(habitat))
+                .filter(fish -> fish.bait() == Bait.FISHING && fish.habitats().contains(habitat))
                 .toList();
         int total = eligible.stream().mapToInt(fish -> expectedWeight(fish)).sum();
         int start = 0;
@@ -66,11 +66,11 @@ final class RodTypeTest {
     }
 
     private static int expectedWeight(FishSpecies fish) {
-        return fish.rarity().catchWeight() * (fish.rarity() == Rarity.COMMON ? 100 : 105);
+        return fish.rarity().catchWeight() * 100;
     }
 
     private static FishSpecies selectAt(RodType rod, Habitat habitat, int roll, int total) {
-        return FishCatalog.select(habitat, Bait.WORM, rod, false, new Random(0) {
+        return FishCatalog.select(habitat, Bait.FISHING, rod, false, new Random(0) {
             @Override
             public int nextInt(int bound) {
                 assertEquals(total, bound);

@@ -29,6 +29,10 @@ import reeled.fishing.FishSpecies.Habitat;
 import reeled.item.ReeledItems;
 import reeled.item.ReeledRodItem;
 import reeled.rod.RodBait;
+import reeled.artifact.*;
+import reeled.spot.WaterSpots;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.enchantment.Enchantments;
 
 /** Owns active casts and applies input, cleanup, and catches on the server thread. */
 public final class FishingSessions {
@@ -77,7 +81,7 @@ public final class FishingSessions {
             close(previous);
         }
         // Each cast rolls one fresh wait so the splash doesn't arrive on a fixed beat.
-        int waitTicks = BiteTiming.rollWaitTicks(player.getRandom()::nextInt);
+        int waitTicks = BiteTiming.rollWaitTicks(player.getRandom()::nextInt, EnchantmentHelper.getLevel(Enchantments.LURE, player.getStackInHand(hand)));
         CASTS.put(player, new Cast(player, hand, player.getStackInHand(hand), bobber, waitTicks));
         // Notify immediately instead of waiting until the unbaited bobber's first bite attempt.
         if (RodBait.read(player.getStackInHand(hand)).isEmpty()
@@ -109,7 +113,7 @@ public final class FishingSessions {
         if (cast == null || cast.swim == null) {
             return velocity;
         }
-        if (!cast.wetThisTick) {
+        if (!cast.wetThisTick || (cast.fight != null && cast.fight.isPaused())) {
             return new Vec3d(0, velocity.y, 0);
         }
 
@@ -242,7 +246,16 @@ public final class FishingSessions {
                     cast.player.isSneaking());
             boolean gripChanged = cast.fight.updateGrip(unsteady);
             boolean wasFull = cast.fight.isAtFullTension();
-            ReelFight.Outcome outcome = cast.fight.tick();
+            Artifact anomaly = RodArtifacts.equipped(cast.rod, Artifact.Category.ANOMALY);
+            ArtifactProgress progress = ArtifactProgress.get(cast.player);
+            if (anomaly == Artifact.BORROWED_MOMENT && !cast.fight.isPaused()
+                    && (previousPhase == FishingPackets.Phase.WARNING || previousPhase == FishingPackets.Phase.SURGE)
+                    && progress.use(cast.player, anomaly, ArtifactBalance.BORROWED_COOLDOWN))
+                cast.fight.pause(ArtifactBalance.BORROWED_PAUSE_TICKS);
+            boolean automatic = anomaly == Artifact.STILLWATER_HOURGLASS
+                    && cast.player.getServerWorld().getTime() - cast.hookedAt >= ArtifactBalance.AUTO_LAND_DELAY
+                    && progress.use(cast.player, anomaly, ArtifactBalance.HOURGLASS_COOLDOWN);
+            ReelFight.Outcome outcome = automatic ? cast.fight.autoLand() : cast.fight.tick();
             if (outcome != ReelFight.Outcome.ONGOING) {
                 // Remove ownership before closing the view, damaging the rod, or granting loot.
                 casts.remove();
@@ -285,8 +298,13 @@ public final class FishingSessions {
         RegistryEntry<Biome> biome = cast.player.getServerWorld().getBiome(cast.bobber.getBlockPos());
         Random random = new Random(cast.player.getRandom().nextLong());
         RodType rod = ReeledRodItem.typeOf(cast.rod);
+        WaterSpots spots = WaterSpots.get(cast.player.getServerWorld());
+        spots.refresh(cast.player.getServerWorld(), cast.player);
+        boolean favorable = spots.contains(cast.player.getServerWorld(), cast.bobber.getX(), cast.bobber.getY(), cast.bobber.getZ());
+        cast.spotBonus = favorable;
+        Artifact fortune = RodArtifacts.equipped(cast.rod, Artifact.Category.FORTUNE);
         var selected = FishingPlaytest.enabled() ? java.util.Optional.of(FishingPlaytest.species(cast.player))
-                : FishCatalog.select(habitatAt(biome), bait, rod, biome.isIn(BiomeTags.IS_JUNGLE), random);
+                : FishCatalog.select(habitatAt(biome), bait, random, fortune, ArtifactProgress.get(cast.player).streak(cast.player), EnchantmentHelper.getLevel(Enchantments.LUCK_OF_THE_SEA, cast.rod), cast.player.getServerWorld().isNight(), favorable);
         if (selected.isEmpty()) {
             showResult(cast, "no_fish");
             return false;
@@ -298,7 +316,7 @@ public final class FishingSessions {
         if (FishingPlaytest.enabled()) {
             cast.player.sendMessage(Text.literal("Playtest: " + rarity.name()), true);
         }
-        FishSpecies.Measurements measurements = species.rollMeasurements(random);
+        FishSpecies.Measurements measurements = species.rollMeasurements(random, favorable ? ArtifactBalance.SPOT_QUALITY_LIFT : 0);
         float pullStrength = FishingPull.strength(measurements.lengthCm(), rarity);
         cast.hookedFish = ReeledItems.createCatch(species, measurements);
         cast.swim.hook(measurements.lengthCm(), pullStrength);
@@ -306,6 +324,11 @@ public final class FishingSessions {
         visual.reeled$setBait(bait);
         visual.reeled$markBiteDip();
         cast.fight = new ReelFight(random, pullStrength, rarity, rod);
+        cast.hookedAt = cast.player.getServerWorld().getTime();
+        if (RodArtifacts.equipped(cast.rod, Artifact.Category.ANOMALY) == Artifact.SECOND_CHANCE_TOKEN)
+            cast.fight.protectLanding(() -> ArtifactProgress.get(cast.player).use(cast.player, Artifact.SECOND_CHANCE_TOKEN, ArtifactBalance.SECOND_CHANCE_COOLDOWN));
+        if (RodArtifacts.equipped(cast.rod, Artifact.Category.ANOMALY) == Artifact.TWIN_CURRENT_IDOL && random.nextDouble() < ArtifactBalance.TWIN_CHANCE)
+            cast.bonusFish = ReeledItems.createCatch(species, species.rollMeasurements(random, favorable ? ArtifactBalance.SPOT_QUALITY_LIFT : 0));
         cast.grip = new FishingGrip(cast.player.getX(), cast.player.getY(), cast.player.getZ(), pullStrength);
         sendView(cast);
         splash(cast, 0.8f, 1.0f, 12);
@@ -313,7 +336,7 @@ public final class FishingSessions {
     }
 
     /** Classifies the bobber's biome once. Deep oceans need to be checked before oceans. */
-    private static Habitat habitatAt(RegistryEntry<Biome> biome) {
+    public static Habitat habitatAt(RegistryEntry<Biome> biome) {
         if (biome.isIn(BiomeTags.IS_DEEP_OCEAN)) {
             return Habitat.DEEP_OCEAN;
         }
@@ -374,6 +397,19 @@ public final class FishingSessions {
         cast.ticksSinceView = 0;
     }
 
+    /** Identifies the exact cast so delayed bonus indicators cannot attach to a newly thrown bobber. */
+    public record SpotFeedback(int bobberId, int status) {}
+
+    /** Reports current placement before a bite and the bonus actually used for the specimen after a bite. */
+    public static SpotFeedback spotFeedback(ServerPlayerEntity player) {
+        Cast cast = CASTS.get(player);
+        if (cast == null || !isValid(cast)) return new SpotFeedback(-1, reeled.spot.SpotRules.BONUS_NONE);
+        boolean hooked = cast.fight != null;
+        boolean inside = !hooked && WaterSpots.get(player.getServerWorld()).contains(player.getServerWorld(),
+                cast.bobber.getX(), cast.bobber.getY(), cast.bobber.getZ());
+        return new SpotFeedback(cast.bobber.getId(), reeled.spot.SpotRules.bonusStatus(hooked, inside, cast.spotBonus));
+    }
+
     private static void finishFight(Cast cast, ReelFight.Outcome outcome) {
         int baitCost = ReelFight.baitCost(outcome);
         if (baitCost > 0) {
@@ -400,7 +436,14 @@ public final class FishingSessions {
                 }
                 Text fishName = cast.hookedFish.getName();
                 // The inventory helper drops the fish at the player if there is no space.
+                ArtifactProgress.get(cast.player).caught(cast.player, caughtSpecies != null && caughtSpecies.rarity().ordinal() >= FishSpecies.Rarity.RARE.ordinal());
                 cast.player.getInventory().offerOrDrop(cast.hookedFish);
+                if (!cast.bonusFish.isEmpty()) {
+                    var extra = reeled.item.FishStacks.measurements(cast.bonusFish);
+                    if (caughtSpecies != null && !extra.isEmpty()) reeled.journal.FishJournal.get(cast.player).record(cast.player, caughtSpecies, extra.get(0));
+                    cast.player.getInventory().offerOrDrop(cast.bonusFish);
+                }
+                ArtifactLoot.fishingReward(cast.player);
                 cast.player.sendMessage(Text.translatable("fishing.reeled.caught", fishName), true);
             }
             case LINE_SNAPPED -> showResult(cast, "line_snapped");
@@ -412,6 +455,10 @@ public final class FishingSessions {
     private static void damageRod(Cast cast) {
         cast.rod.damage(1, cast.player, player -> {
             player.sendToolBreakStatus(cast.hand);
+            for (Artifact.Category category : Artifact.Category.values()) {
+                ItemStack item = RodArtifacts.read(cast.rod, category);
+                if (!item.isEmpty()) { RodArtifacts.write(cast.rod, category, ItemStack.EMPTY); player.getInventory().offerOrDrop(item); }
+            }
             // Durability can run out on either outcome. Return any unspent bait before the rod disappears.
             ItemStack bait = RodBait.read(cast.rod);
             if (!bait.isEmpty()) {
@@ -453,6 +500,9 @@ public final class FishingSessions {
         private ReelFight fight;
         private FishingGrip grip;
         private ItemStack hookedFish;
+        private ItemStack bonusFish = ItemStack.EMPTY;
+        private long hookedAt;
+        private boolean spotBonus;
         private Vec3d swimOrigin;
         private FishSwim swim;
         private int dryTicks;

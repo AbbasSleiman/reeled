@@ -118,7 +118,7 @@ final class FishCatalogTest {
         assertEquals(rarity, species.rarity());
         assertEquals(1, rarity.maxStackSize());
         assertEquals(Set.of(habitat), species.habitats());
-        assertEquals(Bait.WORM, species.bait());
+        assertEquals(Bait.FISHING, species.bait());
         assertNull(species.foodOverride());
         assertFalse(species.canCook());
     }
@@ -128,13 +128,16 @@ final class FishCatalogTest {
         FishSpecies cod = FishCatalog.SPECIES.stream().filter(fish -> fish.id().equals("minecraft:cod"))
                 .findFirst().orElseThrow();
         Random random = new Random(23);
-        int overCutoff = 0;
+        int overCutoff = 0, overOldCutoff = 0;
         for (int i = 0; i < 1000; i++) {
-            if (FishingPull.strength(cod.rollMeasurements(random).lengthCm(), cod.rarity()) > 0.0f) {
+            int length = cod.rollMeasurements(random).lengthCm();
+            if (length > 80) overOldCutoff++;
+            if (FishingPull.strength(length, cod.rarity()) > 0.0f) {
                 overCutoff++;
             }
         }
-        assertTrue(overCutoff > 0 && overCutoff < 200);
+        assertTrue(overOldCutoff > 0 && overOldCutoff < 200);
+        assertTrue(overCutoff > overOldCutoff && overCutoff < 1000);
     }
 
     @Test
@@ -177,7 +180,7 @@ final class FishCatalogTest {
         var fish = FishCatalog.SPECIES.stream().filter(species -> species.id().equals(id)).findFirst().orElseThrow();
         assertEquals(rarity, fish.rarity(), id);
         assertEquals(Set.of(habitats), fish.habitats(), id);
-        assertEquals(Bait.WORM, fish.bait(), id);
+        assertEquals(Bait.FISHING, fish.bait(), id);
         assertEquals(1, FishCatalog.SPECIES.stream().filter(species -> species.id().equals(id)).count(), id);
         assertEquals(64, fish.rarity().maxStackSize(), id);
         assertTrue(fish.minLengthCm() > 0 && fish.maxLengthCm() > fish.minLengthCm(), id);
@@ -190,7 +193,7 @@ final class FishCatalogTest {
 
         for (Habitat habitat : habitats) {
             var pool = FishCatalog.SPECIES.stream()
-                    .filter(species -> Bait.WORM.satisfies(species.bait()) && species.habitats().contains(habitat))
+                    .filter(species -> Bait.FISHING.satisfies(species.bait()) && species.habitats().contains(habitat))
                     .toList();
             int total = pool.stream().mapToInt(species -> wormWeight(species.rarity())).sum();
             int firstRoll = pool.subList(0, pool.indexOf(fish)).stream()
@@ -205,12 +208,12 @@ final class FishCatalogTest {
     }
 
     private static int wormWeight(Rarity rarity) {
-        return rarity.catchWeight() * (rarity == Rarity.COMMON ? 100 : 105);
+        return rarity.catchWeight() * 100;
     }
 
     private static boolean canBite(String id, Habitat habitat) {
         return FishCatalog.SPECIES.stream()
-                .anyMatch(fish -> fish.id().equals(id) && fish.bait() == Bait.WORM && fish.habitats().contains(habitat));
+                .anyMatch(fish -> fish.id().equals(id) && fish.bait() == Bait.FISHING && fish.habitats().contains(habitat));
     }
 
     private static String rollAt(Habitat habitat, int roll, int expectedTotal) {
@@ -221,6 +224,6 @@ final class FishCatalogTest {
                 return roll;
             }
         };
-        return FishCatalog.select(habitat, Bait.WORM, random).orElseThrow().id();
+        return FishCatalog.select(habitat, Bait.FISHING, random).orElseThrow().id();
     }
 }

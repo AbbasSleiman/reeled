@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "reeled:item/bait/fishing_bait"
+  },
+  "parent": "minecraft:item/generated"
+}
