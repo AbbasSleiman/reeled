@@ -83,7 +83,7 @@ Use your own JDK 17 installation path on another machine. The environment assign
 
 On macOS/Linux, set `JAVA_HOME` to JDK 17 and run `sh ./gradlew build`.
 
-The installable mod is `build/libs/reeled-0.13.5-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
+The installable mod is `build/libs/reeled-0.14.5-dev.jar`. The `-sources.jar` is for source inspection. The build includes tests for the timing and catch rules.
 
 For a normal Minecraft installation, use Minecraft 1.20.1 with Fabric Loader and put both the mod JAR and the matching Fabric API JAR in its `mods/` folder. Development runs supply these dependencies automatically.
 
@@ -114,9 +114,9 @@ The development client uses an offline test identity, so authentication and Real
 
 ## Source layout
 
-- `src/main/java/reeled/`: common initialization, server fishing sessions and rules, and vanilla integration.
-- `src/client/java/reeled/client/`: client input and the fight HUD.
-- `src/test/java/reeled/fishing/`: tests for the fight rules.
+- `src/main/java/reeled/`: feature packages for fish, fishing, rods, foraging, artifacts, journal, and spots; shared registry/world helpers and common mixins.
+- `src/client/java/reeled/client/`: matching feature packages for input and rendering, shared UI/model helpers, and client mixins.
+- `src/test/java/reeled/`: tests grouped under the feature they verify.
 - `src/main/resources/fabric.mod.json`: mod metadata, entrypoints, and runtime requirements. Gradle expands version placeholders when building.
 
 Loom separates common and client compilation so common code cannot import client-only classes.

@@ -17,12 +17,11 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import reeled.client.BaitClient;
-import reeled.client.BobberMotion;
-import reeled.client.FishingLineRenderer;
-import reeled.client.RodVisuals;
-import reeled.fishing.RodCast;
-import reeled.fishing.FishSpecies.Bait;
+import reeled.client.rod.RodSetupClient;
+import reeled.client.fishing.BobberMotion;
+import reeled.client.fishing.FishingLineRenderer;
+import reeled.client.rod.RodVisuals;
+import reeled.rod.RodCast;
 
 /** Gives custom casts their bobber skin, hand attachment, and line while retaining vanilla geometry. */
 @Mixin(FishingBobberEntityRenderer.class)
@@ -60,7 +59,7 @@ abstract class FishingBobberRendererMixin {
                                  @Share("motion") LocalRef<BobberMotion> motion) {
         var bait = ((RodCast) bobber).reeled$bait();
         if (bait != null) {
-            BaitClient.drawOnHook(bobber, matrices, buffers, light, motion.get(), bait);
+            RodSetupClient.drawOnHook(bobber, matrices, buffers, light, motion.get(), bait);
         }
     }
 

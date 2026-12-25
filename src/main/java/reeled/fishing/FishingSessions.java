@@ -24,15 +24,28 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeKeys;
-import reeled.fishing.FishSpecies.Bait;
-import reeled.fishing.FishSpecies.Habitat;
-import reeled.item.ReeledItems;
-import reeled.item.ReeledRodItem;
+import reeled.fish.FishSpecies.Bait;
+import reeled.fish.FishSpecies.Habitat;
+import reeled.registry.ReeledItems;
+import reeled.rod.ReeledRodItem;
 import reeled.rod.RodBait;
 import reeled.artifact.*;
 import reeled.spot.WaterSpots;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.Enchantments;
+import reeled.artifact.Artifact;
+import reeled.artifact.ArtifactBalance;
+import reeled.artifact.ArtifactLoot;
+import reeled.artifact.ArtifactProgress;
+import reeled.artifact.RodArtifacts;
+import reeled.debug.FishingPlaytest;
+import reeled.fish.FishCatalog;
+import reeled.fish.FishSpecies;
+import reeled.fish.FishStacks;
+import reeled.journal.FishJournal;
+import reeled.rod.RodCast;
+import reeled.rod.RodType;
+import reeled.spot.SpotRules;
 
 /** Owns active casts and applies input, cleanup, and catches on the server thread. */
 public final class FishingSessions {
@@ -299,7 +312,6 @@ public final class FishingSessions {
         Random random = new Random(cast.player.getRandom().nextLong());
         RodType rod = ReeledRodItem.typeOf(cast.rod);
         WaterSpots spots = WaterSpots.get(cast.player.getServerWorld());
-        spots.refresh(cast.player.getServerWorld(), cast.player);
         boolean favorable = spots.contains(cast.player.getServerWorld(), cast.bobber.getX(), cast.bobber.getY(), cast.bobber.getZ());
         cast.spotBonus = favorable;
         Artifact fortune = RodArtifacts.equipped(cast.rod, Artifact.Category.FORTUNE);
@@ -430,7 +442,7 @@ public final class FishingSessions {
             case CAUGHT -> {
                 playAtRod(cast, FishingSounds.REEL_FINISH, 0.8f);
                 FishSpecies caughtSpecies = ReeledItems.speciesOf(cast.hookedFish.getItem());
-                var measurements = reeled.item.FishStacks.measurements(cast.hookedFish);
+                var measurements = reeled.fish.FishStacks.measurements(cast.hookedFish);
                 if (caughtSpecies != null && !measurements.isEmpty()) {
                     reeled.journal.FishJournal.get(cast.player).record(cast.player, caughtSpecies, measurements.get(0));
                 }
@@ -439,7 +451,7 @@ public final class FishingSessions {
                 ArtifactProgress.get(cast.player).caught(cast.player, caughtSpecies != null && caughtSpecies.rarity().ordinal() >= FishSpecies.Rarity.RARE.ordinal());
                 cast.player.getInventory().offerOrDrop(cast.hookedFish);
                 if (!cast.bonusFish.isEmpty()) {
-                    var extra = reeled.item.FishStacks.measurements(cast.bonusFish);
+                    var extra = reeled.fish.FishStacks.measurements(cast.bonusFish);
                     if (caughtSpecies != null && !extra.isEmpty()) reeled.journal.FishJournal.get(cast.player).record(cast.player, caughtSpecies, extra.get(0));
                     cast.player.getInventory().offerOrDrop(cast.bonusFish);
                 }

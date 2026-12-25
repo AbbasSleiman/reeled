@@ -4,9 +4,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import reeled.fishing.FishCatalog;
-import reeled.fishing.FishSpecies;
-
+import reeled.fish.FishCatalog;
+import reeled.fish.FishSpecies;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

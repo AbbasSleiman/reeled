@@ -1,37 +1,32 @@
 package reeled.spot;
 
-/** Pure bounded-refresh policy; there is no chunk-owned ticking or background world scan. */
+
+
+/** Shared placement, snapshot, and catch rules for favorable water. */
 public final class SpotRules {
-    public static final long INTERVAL_TICKS = 24000, LIFETIME_TICKS = 12000;
-    public static final double SPAWN_CHANCE = 0.70, RADIUS = 2.75;
-    public static final int MAX_SPOTS = 4;
-    public static final int SEARCH_ATTEMPTS = 16, SYNC_INTERVAL_TICKS = 20, VIEW_DISTANCE = 64;
+    public static final long DAY_TICKS = 24_000;
+    public static final double SPAWN_CHANCE = 0.075;
+    public static final float MIN_RADIUS = 1.25f, MAX_RADIUS = 2.75f;
+    static final float NORMAL_RADIUS = 1.8f, LARGE_RADIUS = NORMAL_RADIUS * 1.30f;
+    static final double LARGE_CHANCE = 0.30;
+    public static final int SEARCH_RADIUS_CHUNKS = 3, CHUNKS_PER_TICK = 2;
+    public static final int SYNC_INTERVAL_TICKS = 20, VIEW_DISTANCE = 64;
+    // A view can meet nine chunks on either axis, plus one distant target for the Map.
+    public static final int MAX_SNAPSHOT_SPOTS = 9 * 9 + 1;
     public static final int BONUS_NONE = 0, BONUS_READY = 1, BONUS_APPLIED = 2;
     private SpotRules() {}
-    /** Uses monotonic world age so changing time of day cannot repeatedly reroll spots. */
-    public static long epoch(long time) { return Math.floorDiv(time, INTERVAL_TICKS); }
-    /** A late refresh never extends its spot into the next refresh interval. */
-    public static long expiry(long time) { return Math.min(time + LIFETIME_TICKS, (epoch(time) + 1) * INTERVAL_TICKS); }
-    /** Epoch is consumed even when the chance roll or all sixteen candidate positions fail. */
-    public static boolean shouldRefresh(long lastEpoch, long now) { return epoch(now) != lastEpoch; }
-    /** Dry logins defer placement; an actual search or chance omission still consumes the whole interval. */
-    public static boolean shouldSearch(long lastEpoch, long now, boolean surfaceWaterPresent) {
-        return surfaceWaterPresent && shouldRefresh(lastEpoch, now);
+
+    /** Uses Minecraft's daylight clock, which jumps to the next day when players wake. */
+    public static long day(long timeOfDay) { return Math.floorDiv(timeOfDay, DAY_TICKS); }
+
+    /** Checks a complete 3x3 minimum and any additional blocks intersected by a larger patch. */
+    static boolean coversBlock(int dx, int dz, float radius) {
+        double fromX = Math.max(0, Math.abs(dx) - 0.5);
+        double fromZ = Math.max(0, Math.abs(dz) - 0.5);
+        return fromX * fromX + fromZ * fromZ <= (double) radius * radius;
     }
-    /** Repairs old empty saves once without disturbing active patches or versioned chance omissions. */
-    public static long restoredEpoch(long savedEpoch, boolean hasPatch, int placementVersion) {
-        return placementVersion < 1 && !hasPatch ? Long.MIN_VALUE : savedEpoch;
-    }
-    /** Tries observed water first, then a rotated coverage grid rather than sixteen random misses. */
-    public static Position candidate(int attempt, int localX, int localZ, int rotation) {
-        if (attempt == 0) return new Position(Math.max(3, Math.min(12, localX)), Math.max(3, Math.min(12, localZ)));
-        int index = Math.floorMod(attempt - 1 + rotation, SEARCH_ATTEMPTS);
-        return new Position(3 + index % 4 * 3, 3 + index / 4 * 3);
-    }
-    /** Inset coordinates keep every patch and its probes inside the same loaded chunk. */
-    public record Position(int x, int z) {}
+
     /** Catch bonuses use a small surface disc and never broaden the normal species habitat pool. */
-    public static boolean contains(double dx, double dy, double dz) { return contains(dx, dy, dz, RADIUS); }
     public static boolean contains(double dx, double dy, double dz, double radius) {
         return dx * dx + dz * dz <= radius * radius && Math.abs(dy) <= 1.5;
     }

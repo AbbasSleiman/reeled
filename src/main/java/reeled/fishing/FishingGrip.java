@@ -1,5 +1,7 @@
 package reeled.fishing;
 
+
+
 /** Tracks how steadily the angler is standing from server-observed displacement. */
 final class FishingGrip {
     private static final int SAMPLE_TICKS = 4;

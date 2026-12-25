@@ -3,8 +3,10 @@ package reeled.fishing;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
-import reeled.fishing.FishSpecies.Rarity;
+import reeled.fish.FishSpecies.Rarity;
 import reeled.fishing.FishingPackets.Phase;
+import reeled.artifact.ArtifactBalance;
+import reeled.rod.RodType;
 
 /** Owns the hooked fish's stamina, line tension, phase transitions, and outcome on the server. */
 final class ReelFight {

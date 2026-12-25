@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import reeled.client.CatchCelebration;
+import reeled.client.fishing.CatchCelebration;
 
 /** Blends a short zoom into first person world FOV without moving the camera or the player's aim. */
 @Mixin(GameRenderer.class)

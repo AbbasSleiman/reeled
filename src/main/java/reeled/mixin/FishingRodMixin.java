@@ -16,10 +16,10 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import reeled.fishing.FishingSessions;
 import reeled.fishing.FishingSounds;
-import reeled.fishing.RodCast;
-import reeled.fishing.RodType;
-import reeled.item.ReeledRodItem;
-import reeled.item.ReeledItems;
+import reeled.rod.RodCast;
+import reeled.rod.RodType;
+import reeled.rod.ReeledRodItem;
+import reeled.registry.ReeledItems;
 import reeled.rod.RodBait;
 
 /** Captures the exact rod and hand that spawned a vanilla bobber on the server. */

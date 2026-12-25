@@ -10,9 +10,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import reeled.item.FishHeldScale;
-import reeled.item.FishStacks;
-import reeled.item.ReeledItems;
+import reeled.fish.FishHeldScale;
+import reeled.fish.FishStacks;
+import reeled.registry.ReeledItems;
 
 /** Client-only hand scaling; inventory icons, dropped items, and journal drawings retain their size. */
 @Mixin(ItemRenderer.class)

@@ -2,10 +2,13 @@ package reeled.fishing;
 
 import java.util.Random;
 import org.junit.jupiter.api.Test;
-import reeled.artifact.*;
-import reeled.fishing.FishSpecies.Rarity;
+import reeled.fish.FishSpecies.Rarity;
 import reeled.fishing.FishingPackets.Phase;
 import static org.junit.jupiter.api.Assertions.*;
+import reeled.artifact.Artifact;
+import reeled.artifact.ArtifactBalance;
+import reeled.artifact.ArtifactLedger;
+import reeled.fishing.ReelFight;
 
 /** Exercises artifact transitions through the existing fight, including repeated callbacks. */
 final class ArtifactAnomalyTest {

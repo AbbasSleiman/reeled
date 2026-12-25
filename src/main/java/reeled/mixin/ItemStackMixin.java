@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import reeled.fishing.FishSpecies;
-import reeled.item.FishStacks;
-import reeled.item.ReeledItems;
+import reeled.fish.FishSpecies;
+import reeled.fish.FishStacks;
+import reeled.registry.ReeledItems;
 
 /** Keeps fish measurements with the corresponding items during count changes and splits. */
 @Mixin(ItemStack.class)

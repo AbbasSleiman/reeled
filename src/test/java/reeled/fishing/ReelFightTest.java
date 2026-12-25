@@ -2,12 +2,12 @@ package reeled.fishing;
 
 import java.util.Random;
 import org.junit.jupiter.api.Test;
-import reeled.fishing.FishSpecies.Rarity;
+import reeled.fish.FishSpecies.Rarity;
 import reeled.fishing.FishingPackets.Phase;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import reeled.rod.RodType;
 
 /** Exercises the hold and release strategy and the final timing check without a Minecraft world. */
 final class ReelFightTest {

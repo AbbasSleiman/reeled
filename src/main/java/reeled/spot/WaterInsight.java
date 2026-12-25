@@ -13,17 +13,19 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import reeled.artifact.Artifact;
 import reeled.artifact.RodArtifacts;
-import reeled.fishing.FishCatalog;
-import reeled.fishing.FishSpecies;
+import reeled.fish.FishCatalog;
+import reeled.fish.FishSpecies;
 import reeled.fishing.FishingSessions;
-import reeled.item.ReeledRodItem;
+import reeled.rod.ReeledRodItem;
+import reeled.artifact.ArtifactProgress;
+import reeled.world.LoadedRaycast;
 
 /** One-second snapshots for active players; no client-provided positions or per-block scan requests. */
 public final class WaterInsight {
-    public static final Identifier VIEW = new Identifier("reeled", "water_insight_v4");
+    public static final Identifier VIEW = new Identifier("reeled", "water_insight_v5");
     public static final int REVELATION_REACH = 16;
     private WaterInsight() {}
-    /** Visits players only once per second; the dimension state rejects repeated refreshes for the day. */
+    /** Visits players only once per second, independently of placement and fishing. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTicks() % SpotRules.SYNC_INTERVAL_TICKS != 0) return;
@@ -35,20 +37,16 @@ public final class WaterInsight {
     /** Supplies only static catalog information about targeted water, never an unrevealed future catch. */
     private static void sync(ServerPlayerEntity player) {
         ServerWorld world = player.getServerWorld();
-        WaterSpots spots = WaterSpots.get(world);
-        // Ambient patches are independent of rods and artifacts, while still getting only one daily search.
-        spots.refresh(world, player);
         if (!ServerPlayNetworking.canSend(player, VIEW)) return;
+        WaterSpots spots = WaterSpots.get(world);
         ItemStack rod = ReeledRodItem.isSupported(player.getMainHandStack()) ? player.getMainHandStack() : player.getOffHandStack();
         boolean holding = ReeledRodItem.isSupported(rod);
         Artifact revelation = holding ? RodArtifacts.equipped(rod, Artifact.Category.REVELATION) : null;
-        var visible = spots.active(world).stream().filter(p -> revelation == Artifact.OLD_ANGLERS_MAP
-                || player.squaredDistanceTo(p.center().getX() + 0.5, p.center().getY() + 1, p.center().getZ() + 0.5)
-                <= SpotRules.VIEW_DISTANCE * SpotRules.VIEW_DISTANCE).toList();
+        var visible = spots.visible(world, player.getX(), player.getY(), player.getZ(), revelation == Artifact.OLD_ANGLERS_MAP);
         var buffer = PacketByteBufs.create();
         buffer.writeIdentifier(world.getRegistryKey().getValue());
+        buffer.writeLong(SpotRules.day(world.getTimeOfDay()));
         buffer.writeByte(visible.size());
-        if (!visible.isEmpty()) buffer.writeLong(spots.expires());
         for (var patch : visible) {
             buffer.writeBlockPos(patch.center());
             buffer.writeFloat(patch.radius());
@@ -59,7 +57,7 @@ public final class WaterInsight {
         buffer.writeByte(feedback.status());
         buffer.writeVarInt(holding ? (int) Math.min(Integer.MAX_VALUE,
                 reeled.artifact.ArtifactProgress.get(player).remaining(player, Artifact.STILLWATER_HOURGLASS)) : 0);
-        HitResult target = revelation == null ? null : reeled.fishing.LoadedRaycast.cast(player, REVELATION_REACH, true);
+        HitResult target = revelation == null ? null : reeled.world.LoadedRaycast.cast(player, REVELATION_REACH, true);
         boolean valid = target instanceof BlockHitResult hit && target.getType() == HitResult.Type.BLOCK && WaterSpots.fishable(world, hit.getBlockPos());
         buffer.writeBoolean(valid);
         if (valid) {

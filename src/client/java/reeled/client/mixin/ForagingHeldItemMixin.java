@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import reeled.client.ForagingClient;
+import reeled.client.foraging.ForagingClient;
 
 /** Replaces the local hand's normal attack animation with its timed gathering scoop. */
 @Mixin(HeldItemRenderer.class)

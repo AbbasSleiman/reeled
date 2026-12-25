@@ -10,7 +10,7 @@ import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.util.collection.DefaultedList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import reeled.item.FishStacks;
+import reeled.fish.FishStacks;
 
 /** Lets furnaces and smokers carry individual fish through their input and output slots. */
 @Mixin(AbstractFurnaceBlockEntity.class)

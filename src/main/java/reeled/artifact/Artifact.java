@@ -1,5 +1,7 @@
 package reeled.artifact;
 
+
+
 /** The first twelve equipped artifacts; categories are independent of rod tiers and enchantments. */
 public enum Artifact {
     OLD_ANGLERS_MAP(Category.REVELATION, true), WATERSIGHT_LENS(Category.REVELATION, true),

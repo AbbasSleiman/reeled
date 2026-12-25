@@ -2,11 +2,12 @@ package reeled.fishing;
 
 import java.util.Random;
 import org.junit.jupiter.api.Test;
-import reeled.fishing.FishSpecies.Bait;
-import reeled.fishing.FishSpecies.Habitat;
-
+import reeled.fish.FishSpecies.Bait;
+import reeled.fish.FishSpecies.Habitat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import reeled.fish.FishCatalog;
+import reeled.fishing.ReelFight;
 
 /** Checks natural bait probabilities and the cost of each fight outcome. */
 final class NaturalBaitTest {

@@ -18,10 +18,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import reeled.fishing.FishingSessions;
-import reeled.fishing.FishSpecies.Bait;
-import reeled.fishing.RodCast;
-import reeled.fishing.RodType;
-import reeled.item.ReeledRodItem;
+import reeled.fish.FishSpecies.Bait;
+import reeled.rod.RodCast;
+import reeled.rod.RodType;
+import reeled.rod.ReeledRodItem;
 
 /** Routes a tracked bobber's wet ticks and retrieval to Reeled while keeping vanilla movement. */
 @Mixin(FishingBobberEntity.class)

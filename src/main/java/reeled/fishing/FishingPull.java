@@ -1,6 +1,6 @@
 package reeled.fishing;
 
-import reeled.fishing.FishSpecies.Rarity;
+import reeled.fish.FishSpecies.Rarity;
 
 /** Calculates specimen strength and the horizontal pull it applies toward a hooked bobber. */
 public final class FishingPull {

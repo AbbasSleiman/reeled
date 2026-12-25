@@ -2,7 +2,7 @@ package reeled.journal;
 
 import java.util.Comparator;
 import java.util.List;
-import reeled.fishing.FishSpecies;
+import reeled.fish.FishSpecies;
 
 /** Paginates the client journal index without changing server-owned discoveries or catalog order. */
 public final class FishJournalGrid {

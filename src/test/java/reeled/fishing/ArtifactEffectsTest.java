@@ -3,9 +3,14 @@ package reeled.fishing;
 import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
-import reeled.artifact.*;
-import reeled.fishing.FishSpecies.*;
+import reeled.fish.FishSpecies.*;
 import static org.junit.jupiter.api.Assertions.*;
+import reeled.artifact.Artifact;
+import reeled.artifact.ArtifactBalance;
+import reeled.artifact.ArtifactLedger;
+import reeled.fish.FishCatalog;
+import reeled.fish.FishSpecies;
+import reeled.fishing.BiteTiming;
 
 /** Verifies composable effects without Minecraft world or rendering dependencies. */
 final class ArtifactEffectsTest {

@@ -1,7 +1,7 @@
 package reeled.fishing;
 
 import java.util.List;
-import reeled.fishing.FishSpecies.Rarity;
+import reeled.fish.FishSpecies.Rarity;
 
 /** Shared timing bar dimensions and motion so the client draws the same marker the server judges. */
 public final class TimingBar {

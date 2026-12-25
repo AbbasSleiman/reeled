@@ -7,7 +7,7 @@ import net.minecraft.block.entity.HopperBlockEntity;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import reeled.item.FishStacks;
+import reeled.fish.FishStacks;
 
 /** Preserves measured fish moved into occupied stacks by vanilla hoppers. */
 @Mixin(HopperBlockEntity.class)

@@ -3,7 +3,8 @@ package reeled.rod;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
-import reeled.item.ReeledItems;
+import reeled.registry.ReeledItems;
+import reeled.fish.FishSpecies;
 
 /** Stores the bait stack in the rod's normal item data so it moves and saves with the rod. */
 public final class RodBait {
@@ -25,7 +26,7 @@ public final class RodBait {
         String old = tag.getString("id");
         if (java.util.Set.of("reeled:worm", "reeled:cricket", "reeled:grub", "reeled:leech", "reeled:firefly").contains(old)) {
             int count = tag.getByte("Count");
-            return count > 0 && count <= 64 ? new ItemStack(ReeledItems.bait(reeled.fishing.FishSpecies.Bait.FISHING), count) : ItemStack.EMPTY;
+            return count > 0 && count <= 64 ? new ItemStack(ReeledItems.bait(reeled.fish.FishSpecies.Bait.FISHING), count) : ItemStack.EMPTY;
         }
         ItemStack bait = ItemStack.fromNbt(tag);
         return accepts(bait) && bait.getCount() <= bait.getMaxCount() ? bait : ItemStack.EMPTY;

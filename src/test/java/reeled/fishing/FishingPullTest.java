@@ -1,8 +1,7 @@
 package reeled.fishing;
 
 import org.junit.jupiter.api.Test;
-import reeled.fishing.FishSpecies.Rarity;
-
+import reeled.fish.FishSpecies.Rarity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

@@ -1,6 +1,6 @@
 package reeled.rod;
 
-import reeled.fishing.RodType;
+
 
 /** Material colors and relative ribbon width, independent of client rendering state. */
 public record FishingLineStyle(int edge, int thread, int glint, float width) {

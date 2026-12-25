@@ -7,10 +7,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import reeled.client.FishTooltip;
-import reeled.fishing.FishSpecies;
-import reeled.item.FishStacks;
-import reeled.item.ReeledItems;
+import reeled.client.fish.FishTooltip;
+import reeled.fish.FishSpecies;
+import reeled.fish.FishStacks;
+import reeled.registry.ReeledItems;
 
 /** Supplies fish tooltip data through the vanilla item tooltip entry point, on the client only. */
 @Mixin(ItemStack.class)

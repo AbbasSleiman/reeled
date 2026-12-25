@@ -1,0 +1,11 @@
+{
+  "sources": [
+    { "type": "single", "resource": "reeled:environment/favorable_water_spot" },
+    { "type": "single", "resource": "reeled:environment/favorable_water_spot_small" },
+    { "type": "single", "resource": "reeled:environment/favorable_water_spot_eddy" },
+    { "type": "single", "resource": "reeled:environment/favorable_water_spot_pool" },
+    { "type": "single", "resource": "reeled:environment/favorable_water_spot_long" },
+    { "type": "single", "resource": "minecraft:particle/bubble" },
+    { "type": "directory", "source": "environment/favorable_water_bubble", "prefix": "environment/favorable_water_bubble/" }
+  ]
+}

@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import reeled.item.FishStacks;
+import reeled.fish.FishStacks;
 
 /** Carries fish measurements through campfire cooking and other inventory-based crafting calls. */
 @Mixin(AbstractCookingRecipe.class)

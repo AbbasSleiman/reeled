@@ -1,6 +1,6 @@
 package reeled.artifact;
 
-import reeled.fishing.FishSpecies.Rarity;
+import reeled.fish.FishSpecies.Rarity;
 
 /** Named first-wave tuning values and pure rarity/quality calculations. No world searches occur here. */
 public final class ArtifactBalance {

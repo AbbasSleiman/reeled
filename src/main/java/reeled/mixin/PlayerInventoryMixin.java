@@ -7,7 +7,7 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import reeled.item.FishStacks;
+import reeled.fish.FishStacks;
 
 /** Preserves fish measurements when catches and picked-up items enter the player's inventory. */
 @Mixin(PlayerInventory.class)

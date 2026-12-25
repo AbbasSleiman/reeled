@@ -7,7 +7,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.screen.slot.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import reeled.item.FishStacks;
+import reeled.fish.FishStacks;
 
 /** Carries measurements when the cursor adds fish to an occupied slot. */
 @Mixin(Slot.class)

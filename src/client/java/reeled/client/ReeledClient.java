@@ -2,7 +2,7 @@ package reeled.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import reeled.Reeled;
-import reeled.fishing.FishCatalog;
+import reeled.fish.FishCatalog;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import reeled.journal.FishJournal;
 import net.minecraft.client.MinecraftClient;
@@ -11,6 +11,17 @@ import net.minecraft.text.Text;
 import net.minecraft.network.PacketByteBuf;
 import java.util.HashMap;
 import java.util.Map;
+import reeled.client.fish.FishSlotFrame;
+import reeled.client.fish.FishTooltip;
+import reeled.client.fishing.FishingHud;
+import reeled.client.fishing.FishingPullParticle;
+import reeled.client.fishing.FishLandingRenderer;
+import reeled.client.foraging.ForagingClient;
+import reeled.client.journal.FishJournalScreen;
+import reeled.client.model.ItemResourceModels;
+import reeled.client.rod.RodSetupClient;
+import reeled.client.rod.RodVisuals;
+import reeled.client.spot.WaterInsightClient;
 
 /** Owns client initialization; Fabric never invokes this entrypoint on a dedicated server. */
 public final class ReeledClient implements ClientModInitializer {
@@ -27,7 +38,7 @@ public final class ReeledClient implements ClientModInitializer {
         });
         ItemResourceModels.register();
         RodVisuals.register();
-        BaitClient.register();
+        RodSetupClient.register();
         WaterInsightClient.register();
         ForagingClient.register();
         FishingPullParticle.register();

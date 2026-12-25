@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Identifier;
 import reeled.Reeled;
+import reeled.fish.FishSpecies;
 
 /** Defines timed clicks, held input, and server views shared by both sides. */
 public final class FishingPackets {

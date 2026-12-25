@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import reeled.Reeled;
+import reeled.debug.FishingPlaytest;
 
 /** Sends the server's landing effect with a visual-only fish stack and the bobber's last position. */
 public final class FishLanding {

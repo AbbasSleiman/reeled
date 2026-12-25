@@ -1,5 +1,7 @@
 package reeled.fishing;
 
+
+
 /** Integrates the fish's horizontal pull with water drag and a fixed tether around the cast point. */
 final class FishSwim {
     private static final double IDLE_RADIUS = 0.40;

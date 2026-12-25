@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import reeled.client.FishSlotFrame;
+import reeled.client.fish.FishSlotFrame;
 
 /** Inserts the fish frame before the actual slot icon, including vanilla's drag previews. */
 @Mixin(HandledScreen.class)

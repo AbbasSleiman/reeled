@@ -7,7 +7,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import reeled.item.FishStacks;
+import reeled.fish.FishStacks;
 
 /** Allows compatible dropped stacks to merge without losing the measurements on either entity. */
 @Mixin(ItemEntity.class)

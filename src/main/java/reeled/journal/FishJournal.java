@@ -12,9 +12,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.PersistentState;
 import net.minecraft.util.Identifier;
 import reeled.Reeled;
-import reeled.fishing.FishCatalog;
-import reeled.fishing.FishSpecies;
-import reeled.item.ReeledItems;
+import reeled.fish.FishCatalog;
+import reeled.fish.FishSpecies;
 
 /** World-saved personal records; the server owns updates and sends read-only snapshots to clients. */
 public final class FishJournal extends PersistentState {
