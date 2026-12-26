@@ -38,11 +38,23 @@ public final class WaterInsightClient {
     private static long patchDay, receivedAt;
     private static String mode = "", habitat = "";
     private static boolean valid, night, rain, sky;
+    private static BlockPos targetPos;
+    private static net.minecraft.client.option.KeyBinding lensKey;
     private static List<String> fish = List.of();
     private WaterInsightClient() {}
 
     /** Binds snapshots to their dimension and network handler, preventing stale data after world changes. */
     public static void register() {
+        lensKey = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding("key.reeled.watersight_lens",
+                        net.minecraft.client.util.InputUtil.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_V, "key.categories.reeled"));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.currentScreen instanceof WatersightLensScreen screen && !lensAvailable()) screen.close();
+            while (lensKey.wasPressed()) {
+                if (client.currentScreen instanceof WatersightLensScreen screen) screen.close();
+                else if (client.currentScreen == null && lensAvailable() && lensTargetReady()) client.setScreen(new WatersightLensScreen());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(WaterInsight.VIEW, (client, handler, buffer, sender) -> {
             Identifier dim = buffer.readIdentifier();
             long day = buffer.readLong();
@@ -57,10 +69,11 @@ public final class WaterInsightClient {
             }
             String artifact = buffer.readString(64); int bobberId = buffer.readInt(); int status = buffer.readUnsignedByte(); int cooldown = buffer.readVarInt();
             boolean target = buffer.readBoolean();
+            BlockPos targetBlock = target ? buffer.readBlockPos() : null;
             String water = target ? buffer.readString(32) : "";
             boolean isNight = target && buffer.readBoolean(), raining = target && buffer.readBoolean();
             boolean open = target && buffer.readBoolean();
-            if (target) buffer.readBoolean(); // Retain the v5 snapshot layout for connected servers.
+            if (target) buffer.readBoolean(); // Reserved favorable-water flag shared by Revelation snapshots.
             List<String> eligible = new ArrayList<>();
             if (target) {
                 int count = buffer.readVarInt();
@@ -69,12 +82,15 @@ public final class WaterInsightClient {
             }
             client.execute(() -> {
                 if (client.getNetworkHandler() != handler || client.world == null) return;
+                boolean changedTarget = !java.util.Objects.equals(targetPos, targetBlock) || !dim.equals(dimension);
+                targetPos = targetBlock;
+                if (changedTarget && client.currentScreen instanceof WatersightLensScreen screen) screen.resetScroll();
                 dimension = dim; patches = List.copyOf(snapshot); patchDay = day; mode = artifact; valid = target; habitat = water;
                 bonusBobberId = bobberId; bonusStatus = status <= SpotRules.BONUS_APPLIED ? status : SpotRules.BONUS_NONE;
                 hourglassTicks = Math.max(0, cooldown); night = isNight; rain = raining; sky = open; fish = List.copyOf(eligible); receivedAt = client.world.getTime();
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { dimension = null; patches = List.of(); fish = List.of(); mode = ""; bonusBobberId = -1; bonusStatus = SpotRules.BONUS_NONE; hourglassTicks = 0; });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { dimension = null; targetPos = null; valid = false; patches = List.of(); fish = List.of(); mode = ""; bonusBobberId = -1; bonusStatus = SpotRules.BONUS_NONE; hourglassTicks = 0; });
         HudRenderCallback.EVENT.register((context, delta) -> hud(context));
         WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterInsightClient::render);
     }
@@ -114,7 +130,7 @@ public final class WaterInsightClient {
                 drawMapArrow(context, dx, dz, client.player.getYaw());
             }
         } else if (valid && equipped == Artifact.WATERSIGHT_LENS) {
-            drawFishSprites(context);
+            // Lens results open explicitly through the rebindable key.
             return;
         } else if (valid) {
             if (equipped == Artifact.TIDE_READER) {
@@ -138,20 +154,34 @@ public final class WaterInsightClient {
         for (Text line : lines) { context.drawTextWithShadow(client.textRenderer, client.textRenderer.trimToWidth(line.getString(), width), x, y, ReeledTheme.SOFT_IVORY); y += 11; }
     }
 
-    /** Shows the lens results as a small side strip of real fish sprites, without species-name text. */
-    private static void drawFishSprites(DrawContext context) {
-        if (fish.isEmpty()) return;
+    /** Requires fresh server lens state, equipped equipment, and locally valid water. */
+    static boolean lensAvailable() {
         var client = MinecraftClient.getInstance();
-        int rows = Math.min(6, Math.max(1, (context.getScaledWindowHeight() - 100) / 24));
-        int start = (int) (client.world.getTime() / 80 % ((fish.size() + rows - 1) / rows)) * rows;
-        int count = Math.min(rows, fish.size() - start), top = (context.getScaledWindowHeight() - count * 24) / 2;
-        for (int i = 0; i < count; i++) {
-            context.fill(6, top + i * 24, 30, top + i * 24 + 22, ReeledTheme.argb(0x70, ReeledTheme.DEEP_WATER));
-            var item = net.minecraft.registry.Registries.ITEM.get(new Identifier(fish.get(start + i)));
-            context.drawItem(new net.minecraft.item.ItemStack(item), 10, top + i * 24 + 3);
-        }
+        if (!current() || client.player == null || !client.player.isAlive() || client.player.isSpectator()
+                || !valid || targetPos == null || client.world.getTime() - receivedAt > 60
+                || !Artifact.WATERSIGHT_LENS.id().equals(mode)) return false;
+        var rod = ReeledRodItem.isSupported(client.player.getMainHandStack())
+                ? client.player.getMainHandStack() : client.player.getOffHandStack();
+        if (!ReeledRodItem.isSupported(rod)
+                || RodArtifacts.equipped(rod, Artifact.Category.REVELATION) != Artifact.WATERSIGHT_LENS) return false;
+        var hit = client.player.raycast(WaterInsight.REVELATION_REACH, 1, true);
+        return hit instanceof net.minecraft.util.hit.BlockHitResult block
+                && hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK
+                && client.world.getFluidState(block.getBlockPos()).isIn(FluidTags.WATER)
+                && client.world.getFluidState(block.getBlockPos().down()).isIn(FluidTags.WATER)
+                && client.world.isAir(block.getBlockPos().up());
     }
 
+    static boolean lensTargetReady() {
+        var client = MinecraftClient.getInstance();
+        if (client.player == null) return false;
+        var hit = client.player.raycast(WaterInsight.REVELATION_REACH, 1, true);
+        return hit instanceof net.minecraft.util.hit.BlockHitResult block && block.getBlockPos().equals(targetPos);
+    }
+
+    static List<String> lensFish() { return lensTargetReady() ? fish : List.of(); }
+
+    static net.minecraft.client.option.KeyBinding lensKey() { return lensKey; }
     /** Derives a smooth seconds counter from the bounded one-second server snapshot. */
     static int hourglassSeconds() {
         var client = MinecraftClient.getInstance();

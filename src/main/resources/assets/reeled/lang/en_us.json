@@ -310,5 +310,9 @@
   "item.reeled.cooked_ocellated_icefish": "Cooked Ocellated Icefish",
   "item.reeled.giant_sunfish": "Raw Giant Sunfish",
   "item.reeled.cooked_giant_sunfish": "Cooked Giant Sunfish",
-  "journal.reeled.grid_page": "%s / %s"
+  "journal.reeled.grid_page": "%s / %s",
+  "key.reeled.watersight_lens": "Toggle Watersight Lens",
+  "water.reeled.lens.count": "%s",
+  "water.reeled.lens.loading": "Reading water...",
+  "water.reeled.lens.empty": "No eligible fish"
 }

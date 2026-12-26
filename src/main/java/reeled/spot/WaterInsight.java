@@ -22,7 +22,7 @@ import reeled.world.LoadedRaycast;
 
 /** One-second snapshots for active players; no client-provided positions or per-block scan requests. */
 public final class WaterInsight {
-    public static final Identifier VIEW = new Identifier("reeled", "water_insight_v5");
+    public static final Identifier VIEW = new Identifier("reeled", "water_insight_v6");
     public static final int REVELATION_REACH = 16;
     private WaterInsight() {}
     /** Visits players only once per second, independently of placement and fishing. */
@@ -62,6 +62,7 @@ public final class WaterInsight {
         buffer.writeBoolean(valid);
         if (valid) {
             BlockPos pos = ((BlockHitResult) target).getBlockPos();
+            buffer.writeBlockPos(pos);
             var habitat = FishingSessions.habitatAt(world.getBiome(pos));
             buffer.writeString(habitat.name()); buffer.writeBoolean(world.isNight());
             buffer.writeBoolean(world.hasRain(pos.up())); buffer.writeBoolean(world.isSkyVisible(pos.up()));
